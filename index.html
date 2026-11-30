@@ -96,6 +96,9 @@ a.maps{color:var(--accent);text-decoration:none;font-size:12px}
 .hinfo-r{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .sn{display:inline-block;background:#1f2328;color:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700;padding:4px 9px;border-radius:6px;letter-spacing:.4px;overflow-wrap:anywhere}
 .sn.none{background:#f0eeeb;color:#6b6862;font-family:inherit;font-size:11px}
+#fotoPick{position:fixed;inset:0;background:#0008;z-index:98;display:flex;align-items:flex-end;justify-content:center}
+#fotoPick .fpbox{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px 16px 22px;box-shadow:0 -4px 20px #0003}
+#fotoPick .rowbtn{display:block;padding:14px;font-size:13px}
 #fotoView{position:fixed;inset:0;background:#000d;z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
 #fotoView img{max-width:94vw;max-height:88vh;border-radius:8px}
 .archbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#faf6f2;border:1px dashed var(--line);border-radius:8px;padding:10px;margin:8px 0}
@@ -202,7 +205,7 @@ async function boot(){
   else if(!params.has("admin")){token=lsGet("azero_token");}
   if(params.has("admin"))return startAdmin();
   if(token){
-    const {data,error}=await db.from("conductores").select("id,nombre,puede_herr").eq("token",token).limit(1);
+    const {data,error}=await db.from("conductores").select("id,nombre,puede_herr,rol_herr").eq("token",token).limit(1);
     if(!error&&data&&data.length){worker=data[0];return startPersonal();}
     lsDel("azero_token");
     return renderCenter("Enlace no válido","Este enlace personal no es correcto. Pide a administración que te envíe el tuyo.",true);
@@ -245,10 +248,10 @@ async function loadBase(){
 /* PERSONAL */
 function startPersonal(){
   $("#who").innerHTML=`<b>${esc(worker.nombre)}</b><span>Tu acceso personal</span>`;
-  $("#tabs").innerHTML=`<button data-t="fic" onclick="pGo('fic')">Fichaje</button><button data-t="veh" onclick="pGo('veh')">Vehíc.</button><button data-t="herr" onclick="pGo('herr')">Herram.</button><button data-t="epi" onclick="pGo('epi')">EPIs</button>`;
+  $("#tabs").innerHTML=`<button data-t="fic" onclick="pGo('fic')">Fichaje</button><button data-t="veh" onclick="pGo('veh')">Vehíc.</button>${worker.rol_herr?`<button data-t="herr" onclick="pGo('herr')">Herram.</button>`:""}<button data-t="epi" onclick="pGo('epi')">EPIs</button>`;
   pGo("fic");
 }
-function pGo(t){[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")pVeh();if(t==="fic")pFic();if(t==="herr")pHerr();if(t==="epi")pEpi();refreshBadges();}
+function pGo(t){[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")pVeh();if(t==="fic")pFic();if(t==="herr"&&worker.rol_herr)pHerr();if(t==="epi")pEpi();refreshBadges();}
 window.pGo=pGo;
 
 let vSub="coger";
@@ -397,7 +400,8 @@ window.pedirVac=pedirVac;
 
 /* HERRAMIENTAS (personal) */
 let herrList=[], hSub="almacen", repairId=null, hDetail=null, hFam=null, hReqTipo=null, misSol=[];
-function esGestor(){return !!(worker&&worker.puede_herr);}
+function esGestor(){return !!(worker&&(worker.puede_herr||worker.rol_herr==="valida"||worker.rol_herr==="prepara"));}
+function esValidador(){return !!(worker&&worker.rol_herr==="valida");}
 function obraOpts(){return obras.map(o=>{const t=esc(o.codigo+" · "+o.nombre);return `<option value="${t}">${t}</option>`;}).join("");}
 function familiaDe(h){if(h.categoria&&String(h.categoria).trim())return String(h.categoria).trim();const n=up(h.nombre||"");if(n.startsWith("TALADRO"))return "Taladros";if(n.startsWith("RADIAL"))return "Radiales";if(n.startsWith("ALARGO"))return "Alargos";if(n.startsWith("GRUPO SOLDAR"))return "Grupos de soldar";if(n.includes("SOPLETE"))return "Soplete";if(n.startsWith("MÁQUINA APRETAR")||n.startsWith("MAQUINA APRETAR"))return "Máquinas de apretar";if(n.startsWith("PISTOLA"))return "Pistolas de químico";if(n.startsWith("BATERÍA")||n.startsWith("BATERIA"))return "Baterías";if(n.startsWith("CARGADOR"))return "Cargadores";if(n.startsWith("CAJÓN")||n.startsWith("CAJON"))return "Cajones";return "Otros";}
 async function pHerr(){
@@ -408,7 +412,7 @@ async function pHerr(){
    :`<button id="ha" onclick="hSet('almacen')">Inventario</button><button id="hms" onclick="hSet('missol')">Mis solicitudes</button>`;
   const obraSel=g?`<div id="hobrawrap" style="display:none"><label>⚠ Obra obligatoria — elígela antes de coger</label><select id="obra"><option value="">— Selecciona obra —</option><option value="Taller">Taller</option>${obraOpts()}</select></div>`:"";
   $("#app").innerHTML=`<div class="card"><h2>Herramientas</h2><div class="subtabs">${subtabs}</div>${obraSel}<input id="hfil" style="margin-top:10px" placeholder="Buscar por nombre, código, marca o nº serie…" oninput="renderHerr()"><div id="hbody"><p class="empty">Cargando…</p></div><div id="hOk" class="ok"></div><div id="hErr" class="error"></div></div>`;
-  await refreshHerr();hSet(g&&(window._hsol||[]).some(s=>s.estado==="pendiente")?"solicitudes":"almacen");
+  await refreshHerr();hSet(g&&(window._hsol||[]).some(s=>s.estado===(esValidador()?"pendiente":"validada"))?"solicitudes":"almacen");
 }
 function hSet(s){hSub=s;repairId=null;hObra=null;moveId=null;hDetail=null;hFam=null;hReqTipo=null;const map={almacen:"ha",obra:"ho",reparacion:"hr",solicitudes:"hsol",missol:"hms"};["ha","ho","hr","hsol","hms"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===map[s]);});renderHerr();}
 window.hSet=hSet;
@@ -455,23 +459,30 @@ async function enviarSolicitud(enc){
   const fam=(herrList.find(h=>h.nombre===tipo)||{}).categoria||familiaDe({nombre:tipo});
   const r=await db.from("herramienta_solicitudes").insert({tipo_nombre:tipo,familia:fam,obra,trabajador_id:worker.id,estado:"pendiente",nota:nota||null});
   if(r.error)return msg("#hErr",r.error.message,true);
-  hReqTipo=null;msg("#hOk","✅ Solicitud enviada para "+obra+". Un gestor la asignará.");await refreshHerr();
+  hReqTipo=null;msg("#hOk","✅ Solicitud enviada para "+obra+". Rafael Ruiz la validará y se preparará el envío.");await refreshHerr();
 }
 window.enviarSolicitud=enviarSolicitud;
-function solEstado(e){return e==="pendiente"?'<span class="badge b-use">Pendiente</span>':e==="asignada"?'<span class="badge b-ok">Asignada</span>':'<span class="badge b-rep">Rechazada</span>';}
+function solEstado(e){return e==="pendiente"?'<span class="badge b-use">Pendiente de validar</span>':e==="validada"?'<span class="badge b-alq">Validada · en preparación</span>':e==="asignada"?'<span class="badge b-ok">Enviada a obra</span>':'<span class="badge b-rep">Rechazada</span>';}
 function renderMisSol(body){
   if(!misSol.length){body.innerHTML='<p class="empty">No has solicitado herramientas todavía.</p>';return;}
   body.innerHTML=misSol.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div><div class="m">Obra: ${esc(s.obra||"—")}${s.nota?" · "+esc(s.nota):""}</div><div class="d">${fmt(s.created_at)}</div></div>`).join("");
 }
 function renderGestSol(body){
-  const sol=window._hsol||[];
-  const pend=sol.filter(s=>s.estado==="pendiente");
-  const resto=sol.filter(s=>s.estado!=="pendiente").slice(0,30);
-  let html=`<p class="count">Pendientes de asignar (${pend.length})</p>`;
-  html+=pend.length?pend.map(s=>{const avail=herrList.filter(h=>h.nombre===s.tipo_nombre&&h.estado==="disponible").length;return `<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))}</div><div class="m">Obra: ${esc(s.obra||"—")} · Pide: ${esc(condMap[s.trabajador_id]||"—")}${s.nota?" · "+esc(s.nota):""}</div><div class="d">Disponibles: ${avail}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" ${avail?"":"disabled"} onclick="asignarSol(${s.id})">Asignar a obra</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarSol(${s.id})">Rechazar</button></div></div>`;}).join(""):'<p class="empty">No hay solicitudes pendientes.</p>';
+  const sol=window._hsol||[];const val=esValidador();
+  const pend=sol.filter(s=>s.estado==="pendiente"),vald=sol.filter(s=>s.estado==="validada");
+  const resto=sol.filter(s=>s.estado!=="pendiente"&&s.estado!=="validada").slice(0,30);
+  const info=s=>`<div class="m">Obra: ${esc(s.obra||"—")} · Pide: ${esc(condMap[s.trabajador_id]||"—")}${s.nota?" · "+esc(s.nota):""}</div>`;
+  const disp=s=>herrList.filter(h=>h.nombre===s.tipo_nombre&&h.estado==="disponible").length;
+  const bPend=pend.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Disponibles: ${disp(s)} · ${fmt(s.created_at)}</div>${val?`<div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="validarSol(${s.id})">✔ Validar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarSol(${s.id})">Rechazar</button></div>`:'<div class="d">Esperando validación de Rafael Ruiz / Admin.</div>'}</div>`).join("");
+  const bVal=vald.map(s=>{const a=disp(s);return `<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Validada ${fmt(s.validada_at)}${s.validada_por?" por "+esc(s.validada_por):""} · Disponibles: ${a}</div><button class="rowbtn grn" style="width:100%" ${a?"":"disabled"} onclick="asignarSol(${s.id})">📦 Preparada y enviada a obra</button></div>`;}).join("");
+  let html="";
+  if(val){html+=`<p class="count">Pendientes de validar (${pend.length})</p>`+(bPend||'<p class="empty">No hay solicitudes por validar.</p>')+`<p class="count">Validadas · por preparar (${vald.length})</p>`+(bVal||'<p class="empty">Nada por preparar.</p>');}
+  else{html+=`<p class="count">Validadas · por preparar y enviar (${vald.length})</p>`+(bVal||'<p class="empty">Nada por preparar ahora mismo.</p>');if(pend.length)html+=`<p class="count">Pendientes de validar (${pend.length})</p>`+bPend;}
   if(resto.length){html+=`<p class="count">Histórico</p>`+resto.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div><div class="m">Obra: ${esc(s.obra||"—")} · ${esc(condMap[s.trabajador_id]||"—")}</div></div>`).join("");}
   body.innerHTML=html;
 }
+async function validarSol(id){const r=await db.from("herramienta_solicitudes").update({estado:"validada",validada_at:new Date().toISOString(),validada_por:worker?worker.nombre:"Admin"}).eq("id",id);if(r.error)return msg(worker?"#hErr":"#hErr",r.error.message,true);msg("#hOk","✔ Validada. Avisados los encargados de preparar el envío.");if(worker)await refreshHerr();else{await loadASol();rInv();}}
+window.validarSol=validarSol;
 async function asignarSol(id){
   const sol=(window._hsol||[]).find(x=>x.id===id);if(!sol)return;
   const unit=herrList.find(h=>h.nombre===sol.tipo_nombre&&h.estado==="disponible");
@@ -544,20 +555,42 @@ function herrInfo(h){
 }
 function verFoto(u){const d=document.createElement("div");d.id="fotoView";d.innerHTML=`<img src="${esc(u)}" alt="foto">`;d.onclick=()=>d.remove();document.body.appendChild(d);}
 window.verFoto=verFoto;
-function pedirFoto(id){let i=$("#fotoIn");if(!i){i=document.createElement("input");i.type="file";i.accept="image/*";i.id="fotoIn";i.style.display="none";i.onchange=()=>subirFoto(i);document.body.appendChild(i);}i.dataset.id=id;i.value="";i.click();}
+function pedirFoto(id,tabla){window.__fotoCtx={id,tabla:tabla||"herramientas"};cerrarFotoPick();const d=document.createElement("div");d.id="fotoPick";d.innerHTML=`<div class="fpbox"><div class="t" style="margin-bottom:6px">Añadir foto</div><button class="rowbtn blue" onclick="abrirFoto(true)">📷 Hacer foto con la cámara</button><button class="rowbtn" onclick="abrirFoto(false)">🖼 Elegir de la galería</button><button class="rowbtn" onclick="cerrarFotoPick()">Cancelar</button></div>`;d.onclick=e=>{if(e.target===d)cerrarFotoPick();};document.body.appendChild(d);}
 window.pedirFoto=pedirFoto;
-function reducirImg(file,max,q){return new Promise((ok,ko)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):ko(new Error("no se pudo procesar la imagen")),"image/jpeg",q);};im.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("formato de imagen no soportado"));};im.src=url;});}
-async function subirFoto(i){
-  const f=i.files&&i.files[0];const id=+i.dataset.id;if(!f||!id)return;
-  const ok=$("#hOk");if(ok){ok.textContent="📷 Subiendo foto…";ok.style.display="block";}
-  try{
-    const blob=await reducirImg(f,1280,0.82);const path="h"+id+"-"+Date.now()+".jpg";
-    const up=await db.storage.from("herramientas").upload(path,blob,{contentType:"image/jpeg",upsert:false});if(up.error)throw up.error;
-    const url=db.storage.from("herramientas").getPublicUrl(path).data.publicUrl;
-    const r=await db.from("herramientas").update({foto_url:url}).eq("id",id);if(r.error)throw r.error;
-    msg("#hOk","✅ Foto guardada.");if(worker)await refreshHerr();else await refreshInv();
-  }catch(e){msg("#hErr","No se pudo subir la foto: "+(e.message||e),true);}
+function cerrarFotoPick(){const d=$("#fotoPick");if(d)d.remove();}
+window.cerrarFotoPick=cerrarFotoPick;
+function abrirFoto(cam){cerrarFotoPick();const i=document.createElement("input");i.type="file";i.accept="image/*";if(cam)i.setAttribute("capture","environment");i.style.display="none";i.onchange=()=>{subirFoto(i);setTimeout(()=>i.remove(),3000);};document.body.appendChild(i);i.click();}
+window.abrirFoto=abrirFoto;
+function cargarScript(src){return new Promise((ok,ko)=>{if([...document.scripts].some(x=>x.src===src))return ok();const s=document.createElement("script");s.src=src;s.onload=()=>ok();s.onerror=()=>ko(new Error("no se pudo cargar "+src));document.head.appendChild(s);});}
+function imgDeBlob(b){return new Promise((ok,ko)=>{const u=URL.createObjectURL(b);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("no decodifica"));};im.src=u;});}
+async function decodificarImg(file){
+  try{if(window.createImageBitmap)return await createImageBitmap(file,{imageOrientation:"from-image"});}catch(e){}
+  try{if(window.createImageBitmap)return await createImageBitmap(file);}catch(e){}
+  try{return await imgDeBlob(file);}catch(e){}
+  const n=(file.name||"").toLowerCase(),t=(file.type||"").toLowerCase();
+  if(t.includes("heic")||t.includes("heif")||/\.hei[cf]$/.test(n)||!t){
+    await cargarScript("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js");
+    const r=await heic2any({blob:file,toType:"image/jpeg",quality:0.85});return await imgDeBlob(Array.isArray(r)?r[0]:r);
+  }
+  throw new Error("formato de imagen no soportado ("+(t||n||"desconocido")+")");
 }
+async function reducirImg(file,max,q){const im=await decodificarImg(file);let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);if(im.close)try{im.close();}catch(e){}return await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error("no se pudo procesar la imagen")),"image/jpeg",q));}
+async function subirFoto(i){
+  const f=i.files&&i.files[0];const ctx=window.__fotoCtx||{};const id=+ctx.id,tabla=ctx.tabla||"herramientas";if(!f||!id)return;
+  const okSel=tabla==="epis"?"#eOk":"#hOk",errSel=tabla==="epis"?"#eErr":"#hErr";
+  const ok=$(okSel);if(ok){ok.textContent="📷 Subiendo foto…";ok.style.display="block";}
+  try{
+    let blob,ext="jpg",ct="image/jpeg";
+    try{blob=await reducirImg(f,1280,0.82);}catch(e){if(/^image\/(jpeg|png|webp)$/.test(f.type)&&f.size<5e6){blob=f;ct=f.type;ext=f.type.split("/")[1].replace("jpeg","jpg");}else throw e;}
+    const path=(tabla==="epis"?"e":"h")+id+"-"+Date.now()+"."+ext;
+    const up=await db.storage.from("herramientas").upload(path,blob,{contentType:ct,upsert:false});if(up.error)throw up.error;
+    const url=db.storage.from("herramientas").getPublicUrl(path).data.publicUrl;
+    const r=await db.from(tabla).update({foto_url:url}).eq("id",id);if(r.error)throw r.error;
+    msg(okSel,"✅ Foto guardada.");
+    if(tabla==="epis")await refreshAEpi();else if(worker)await refreshHerr();else await refreshInv();
+  }catch(e){msg(errSel,"No se pudo subir la foto: "+(e.message||e),true);}
+}
+function epiFotoBox(it,adm){const foto=it.foto_url?`<img class="hthumb" src="${esc(it.foto_url)}" alt="foto" loading="lazy" onclick="verFoto(this.src)">`:"";const btn=adm?`<button class="rowbtn" style="margin-top:4px;padding:7px 10px" onclick="pedirFoto(${it.id},'epis')">📷 ${it.foto_url?"Cambiar foto":"Subir foto"}</button>`:"";if(!foto&&!btn)return "";return `<div class="hinfo">${foto}<div class="hinfo-r">${btn}</div></div>`;}
 
 /* MAQUINARIA ALQUILADA */
 let alqEditId=null;
@@ -671,7 +704,7 @@ function renderEpi(){applyBadges();
       body.innerHTML=esp+`<p class="count">${grupos.length} grupos</p><div class="tilegrid">`+grupos.map(k=>`<button class="tile" onclick="openEGrupo('${encodeURIComponent(k)}')"><div class="tn">${esc(up(k))}</div><div class="tc">${g[k]} artículo${g[k]>1?"s":""}</div></button>`).join("")+`</div>`;
     }else{
       const items=activos.filter(x=>grupoEpi(x)===eGrupo).sort((a,b)=>a.nombre.localeCompare(b.nombre));
-      body.innerHTML=backBar("Volver a grupos","backEGrupo()")+`<div class="crumb">${esc(up(eGrupo))}</div>`+items.map(it=>{const tl=tallasEpi(it);const tot=totalStock(it);return `<div class="row"><div class="t">${esc(up(it.nombre))}</div><div class="m">${tl.length?("Tallas: "+esc(tl.join(", "))+" · "+tot+" en stock"):(it.stock>0?"Stock: "+it.stock:"Sin stock (se pedirá)")}</div>${epiReqId===it.id?reqForm(it):`<button class="rowbtn blue" onclick="openReq(${it.id})">Solicitar</button>`}</div>`;}).join("");
+      body.innerHTML=backBar("Volver a grupos","backEGrupo()")+`<div class="crumb">${esc(up(eGrupo))}</div>`+items.map(it=>{const tl=tallasEpi(it);const tot=totalStock(it);return `<div class="row"><div class="t">${esc(up(it.nombre))}</div><div class="m">${tl.length?("Tallas: "+esc(tl.join(", "))+" · "+tot+" en stock"):(it.stock>0?"Stock: "+it.stock:"Sin stock (se pedirá)")}</div>${epiFotoBox(it,false)}${epiReqId===it.id?reqForm(it):`<button class="rowbtn blue" onclick="openReq(${it.id})">Solicitar</button>`}</div>`;}).join("");
     }
   }else{
     if(!epiMias.length){body.innerHTML='<p class="empty">Aún no has solicitado ningún EPI.</p>';return;}
@@ -814,9 +847,13 @@ window.refreshInv=refreshInv;
 async function loadASol(){const s=await db.from("herramienta_solicitudes").select("*").order("created_at",{ascending:false}).limit(200);window._asol=s.error?[]:s.data;}
 function renderASol(body){
   const sol=window._asol||[],inv=window._inv||[];
-  const pend=sol.filter(s=>s.estado==="pendiente"),resto=sol.filter(s=>s.estado!=="pendiente").slice(0,30);
-  let html=`<p class="count">Pendientes de asignar (${pend.length})</p>`;
-  html+=pend.length?pend.map(s=>{const avail=inv.filter(h=>h.nombre===s.tipo_nombre&&h.estado==="disponible").length;return `<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))}</div><div class="m">Obra: ${esc(s.obra||"—")} · Pide: ${esc(condMap[s.trabajador_id]||"—")}${s.nota?" · "+esc(s.nota):""}</div><div class="d">Disponibles: ${avail} · ${fmt(s.created_at)}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" ${avail?"":"disabled"} onclick="asignarASol(${s.id})">Asignar a obra</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarASol(${s.id})">Rechazar</button></div></div>`;}).join(""):'<p class="empty">No hay solicitudes pendientes.</p>';
+  const pend=sol.filter(s=>s.estado==="pendiente"),vald=sol.filter(s=>s.estado==="validada"),resto=sol.filter(s=>s.estado!=="pendiente"&&s.estado!=="validada").slice(0,30);
+  const disp=s=>inv.filter(h=>h.nombre===s.tipo_nombre&&h.estado==="disponible").length;
+  const info=s=>`<div class="m">Obra: ${esc(s.obra||"—")} · Pide: ${esc(condMap[s.trabajador_id]||"—")}${s.nota?" · "+esc(s.nota):""}</div>`;
+  let html=`<p class="count">Pendientes de validar (${pend.length})</p>`;
+  html+=pend.length?pend.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Disponibles: ${disp(s)} · ${fmt(s.created_at)}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="validarSol(${s.id})">✔ Validar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarASol(${s.id})">Rechazar</button></div></div>`).join(""):'<p class="empty">No hay solicitudes por validar.</p>';
+  html+=`<p class="count">Validadas · por preparar (${vald.length})</p>`;
+  html+=vald.length?vald.map(s=>{const a=disp(s);return `<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Validada ${fmt(s.validada_at)}${s.validada_por?" por "+esc(s.validada_por):""} · Disponibles: ${a}</div><button class="rowbtn grn" style="width:100%" ${a?"":"disabled"} onclick="asignarASol(${s.id})">📦 Asignar a la obra (enviada)</button></div>`;}).join(""):'<p class="empty">Nada por preparar.</p>';
   if(resto.length)html+=`<p class="count">Histórico</p>`+resto.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div><div class="m">Obra: ${esc(s.obra||"—")} · ${esc(condMap[s.trabajador_id]||"—")}</div></div>`).join("");
   body.innerHTML=html;
 }
@@ -988,7 +1025,7 @@ function renderAEpi(){applyBadges();
         }else{
           ctrl=`<div class="m">stock actual: <b>${it.stock}</b></div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="rowbtn" onclick="stockEpi(${it.id},-1)">−1</button><button class="rowbtn" onclick="stockEpi(${it.id},1)">+1</button><input id="setstk${it.id}" type="number" min="0" placeholder="fijar" style="width:72px;font-size:14px;padding:9px"><button class="rowbtn" onclick="setStock(${it.id})">Fijar</button></div><div style="display:flex;gap:8px;margin-top:6px"><input id="settal${it.id}" placeholder="Tallas por coma (crea tallas)" style="flex:1;font-size:13px;padding:9px"><button class="rowbtn" onclick="setTallas(${it.id})">Guardar tallas</button></div>`;
         }
-        return `<div class="row"><div class="t">${esc(up(it.nombre))}${it.activo===false?' <span class="badge b-rep">Inactivo</span>':""}</div>${ctrl}</div>`;
+        return `<div class="row"><div class="t">${esc(up(it.nombre))}${it.activo===false?' <span class="badge b-rep">Inactivo</span>':""}</div>${epiFotoBox(it,true)}${ctrl}</div>`;
       }).join("");
     });
     body.innerHTML=html;
@@ -1185,7 +1222,7 @@ async function refreshBadges(){
       const a=await cnt(db.from("herramientas").select("id",{count:"exact",head:true}).eq("alquilada",true).neq("estado","devuelto_prov").lte("alquiler_fin",lim2));
       _bc={herr:h,epi:e,veh:0,alq:a};
     }else{
-      const h=worker.puede_herr?await cnt(H()):0;
+      const h=worker.rol_herr==="valida"?await cnt(H()):worker.rol_herr==="prepara"?await cnt(db.from("herramienta_solicitudes").select("id",{count:"exact",head:true}).eq("estado","validada")):0;
       const e=await cnt(db.from("epi_solicitudes").select("id",{count:"exact",head:true}).eq("trabajador_id",worker.id).eq("estado","entregado"));
       const vr=await db.from("vehiculos").select("id,nombre,matricula").eq("en_uso",true).eq("conductor_actual_id",worker.id);
       const mv=vr.error?[]:vr.data;
