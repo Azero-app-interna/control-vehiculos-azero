@@ -428,7 +428,7 @@ function backToTipos(){hDetail=null;repairId=null;renderHerr();}
 window.backToTipos=backToTipos;
 function backBar(label,fn){return `<button class="backbar" onclick="${fn}"><span class="ar">‹</span> ${esc(up(label))}</button>`;}
 function unitRow(h){let a="";if(repairId===h.id){a=repairForm(h.id);}else if(h.estado==="disponible"){a=`<div style="display:flex;gap:8px"><button class="rowbtn blue" style="flex:1" onclick="cogerHerr(${h.id})">Coger</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`;}else if(h.estado==="en_uso"){const mine=h.responsable_id===worker.id?" (tú)":"";a=`<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${mine}${h.obra_actual?" · "+esc(h.obra_actual):""}</div>${moveId===h.id?moveForm(h.id):`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="devolverHerr(${h.id})">Devolver</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`}`;}else if(h.estado==="reparacion"){a=`<div class="d">🔧 En reparación${h.nota_reparacion?" — "+esc(h.nota_reparacion):""}</div>`;}else{a='<div class="d">Dada de baja</div>';}return `<div class="row"><div class="t">${esc(up(h.codigo||h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.nombre)}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}${a}</div>`;}
-async function refreshHerr(){const {data,error}=await db.from("herramientas").select("*").order("nombre");if(error){$("#hbody").innerHTML='<p class="empty">'+esc(error.message)+'</p>';return;}herrList=data.filter(h=>h.estado!=="devuelto_prov");
+async function refreshHerr(){const {data,error}=await db.from("herramientas").select("*").order("nombre");if(error){$("#hbody").innerHTML='<p class="empty">'+esc(error.message)+'</p>';return;}herrList=data.filter(h=>h.estado!=="devuelto_prov");if(esGestor())await cargarMat();
   try{
     if(esGestor()){const s=await db.from("herramienta_solicitudes").select("*").order("created_at",{ascending:false}).limit(200);window._hsol=s.error?[]:s.data;}
     else{const s=await db.from("herramienta_solicitudes").select("*").eq("trabajador_id",worker.id).order("created_at",{ascending:false}).limit(100);misSol=s.error?[]:s.data;}
@@ -530,12 +530,11 @@ function renderHerr(){applyBadges();
     }
   }else if(hSub==="obra"){
     const list=herrList.filter(h=>h.estado==="en_uso").filter(match);
-    if(!list.length){body.innerHTML='<p class="empty">No hay herramientas en obra ahora mismo.</p>';return;}
     const g=agruparObra(list);
     const fila=h=>{const mine=h.responsable_id===worker.id?" (tú)":"";return `<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div>${hMeta(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${mine}${q?" · "+esc(h.obra_actual||""):""}</div>${repairId===h.id?repairForm(h.id):moveId===h.id?moveForm(h.id):`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="devolverHerr(${h.id})">Devolver</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`}</div>`;};
     if(q){body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+list.map(fila).join("");}
-    else if(!hObra||!g[hObra]){hObra=null;body.innerHTML=obraTiles(g);}
-    else{body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(hObra))} · ${g[hObra].length} herramienta${g[hObra].length!==1?"s":""}</div>`+ordenHerr(g[hObra]).map(fila).join("");}
+    else if(!hObra){body.innerHTML=obraTiles(g);}
+    else{const l=g[hObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(hObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(hObra);}
   }else{
     const list=herrList.filter(h=>h.estado==="reparacion").filter(match);
     body.innerHTML=list.length?(`<p class="count">${list.length} en reparación</p>`+list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div>${hMeta(h)}${h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:""}<div class="d">Reportada por: ${esc(condMap[h.responsable_id]||"—")}</div></div>`).join("")):'<p class="empty">No hay herramientas en reparación.</p>';
@@ -629,12 +628,101 @@ async function devolverProv(id,btn){
 }
 window.devolverProv=devolverProv;
 
+/* ADMIN: acciones directas sobre herramientas */
+let admAsigId=null;
+function personaOpts(){return Object.keys(condMap).map(Number).sort((a,b)=>(condMap[a]||"").localeCompare(condMap[b]||"")).map(id=>`<option value="${id}">${esc(condMap[id])}</option>`).join("");}
+function admAcciones(h){
+  if(moveId===h.id)return moveForm(h.id);
+  if(admAsigId===h.id)return `<div style="margin-top:9px"><select id="aao${h.id}" style="font-size:14px;padding:11px"><option value="">— Obra de destino —</option><option value="Taller">Taller</option>${obraOpts()}</select><select id="aap${h.id}" style="font-size:14px;padding:11px;margin-top:6px"><option value="">— Responsable (opcional) —</option>${personaOpts()}</select><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setAdmAsig(null)">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="admAsignar(${h.id})">Asignar a la obra</button></div></div>`;
+  if(admRepairId===h.id)return admRepairForm(h.id);
+  if(h.estado==="disponible")return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn blue" style="flex:1" onclick="setAdmAsig(${h.id})">📦 Asignar a obra</button><button class="rowbtn" style="flex:1" onclick="setAdmRepair(${h.id})">🔧 Enviar a reparar</button></div>`;
+  if(h.estado==="en_uso")return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="admDevolver(${h.id})">Devolver al almacén</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setAdmRepair(${h.id})">🔧 Reparar</button></div>`;
+  if(h.estado==="reparacion")return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="admReparada(${h.id})">Marcar reparada</button><button class="rowbtn" style="flex:1" onclick="admBaja(${h.id})">Dar de baja</button></div>`;
+  return "";
+}
+function setAdmAsig(id){admAsigId=id;admRepairId=null;moveId=null;rInv();}
+window.setAdmAsig=setAdmAsig;
+async function admAsignar(id){
+  const o=($("#aao"+id)?.value||"").trim();if(!o){flashInput("aao"+id);return msg("#hErr","Elige la obra de destino.",true);}
+  const p=$("#aap"+id)?.value;const resp=p?+p:null;
+  const r=await db.from("herramientas").update({estado:"en_uso",obra_actual:o,responsable_id:resp}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);
+  await db.from("herramientas_mov").insert({herramienta_id:id,trabajador_id:resp,tipo:"coger",obra:o,nota:"Asignada desde Admin"});
+  admAsigId=null;msg("#hOk","📦 Asignada a "+o+".");await refreshInv();
+}
+window.admAsignar=admAsignar;
+
+/* MATERIAL NO INVENTARIADO POR OBRA (brocas, coronas…) */
+let matAddOpen=false;
+async function cargarMat(){const m=await db.from("obra_material").select("*").order("created_at",{ascending:false}).limit(500);window._mat=m.error?[]:m.data;}
+function matPend(o){return (window._mat||[]).filter(x=>x.obra===o&&x.estado==="fuera");}
+function matPendAll(){return (window._mat||[]).filter(x=>x.estado==="fuera");}
+function fCant(n){const v=Number(n);return Number.isInteger(v)?String(v):String(v).replace(".",",");}
+function matSeccion(o){
+  const pend=matPend(o),hist=(window._mat||[]).filter(x=>x.obra===o&&x.estado!=="fuera").slice(0,40);
+  let h=`<p class="count" style="margin-top:16px">Material no inventariado en la obra (${pend.length})</p><p class="hint">Brocas, coronas, discos… lo que se lleva y hay que controlar que vuelva.</p>`;
+  h+=matAddOpen?`<div class="row" style="background:#faf6f2;border-radius:8px;padding:10px"><input id="matDesc" placeholder="Qué se lleva (ej. brocas Ø12, coronas 68 mm)" style="font-size:14px;padding:10px"><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="matCant" type="number" min="0" step="any" placeholder="Cantidad" style="width:110px;font-size:14px;padding:10px"><select id="matPer" style="flex:1;min-width:150px;font-size:14px;padding:10px"><option value="">— Se lo lleva (opcional) —</option>${personaOpts()}</select></div><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="toggleMatAdd()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="addMat('${encodeURIComponent(o)}')">Anotar</button></div></div>`:`<button class="rowbtn blue" style="width:100%" onclick="toggleMatAdd()">➕ Anotar material que se lleva</button>`;
+  h+=pend.length?pend.map(x=>`<div class="row"><div class="t">${esc(x.descripcion)}${x.cantidad!=null?' <span class="badge b-use">'+fCant(x.cantidad)+' ud</span>':''}</div><div class="d">${x.entregado_a?"Lo lleva: "+esc(condMap[x.entregado_a]||"—")+" · ":""}Anotado ${fmt(x.created_at)}${x.creado_por?" por "+esc(x.creado_por):""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="resolverMat(${x.id},'devuelto')">↩ Devuelto</button><button class="rowbtn" style="flex:1" onclick="resolverMat(${x.id},'gastado')">Gastado / roto</button></div></div>`).join(""):'<p class="empty">Nada pendiente de volver.</p>';
+  if(hist.length)h+=`<button class="rowbtn" style="width:100%;margin-top:8px" onclick="togHist('matHist',this,'📋 Ver material ya devuelto o gastado (${hist.length})')">📋 Ver material ya devuelto o gastado (${hist.length})</button><div id="matHist" style="display:none">`+hist.map(x=>`<div class="row"><div class="t">${esc(x.descripcion)}${x.cantidad!=null?" · "+fCant(x.cantidad)+" ud":""} ${x.estado==="devuelto"?'<span class="badge b-ok">Devuelto</span>':'<span class="badge b-rep">Gastado</span>'}</div><div class="d">Anotado ${fmt(x.created_at)} · cerrado ${fmt(x.resuelto_at)}${x.resuelto_por?" por "+esc(x.resuelto_por):""}</div></div>`).join("")+`</div>`;
+  return h;
+}
+function reMat(){if(worker)renderHerr();else rInv();}
+function toggleMatAdd(){matAddOpen=!matAddOpen;reMat();}
+window.toggleMatAdd=toggleMatAdd;
+async function addMat(enc){
+  const o=decodeURIComponent(enc);const d=($("#matDesc")?.value||"").trim();if(!d){flashInput("matDesc");return msg("#hErr","Escribe qué material se lleva.",true);}
+  const c=($("#matCant")?.value||"").trim();const p=$("#matPer")?.value;
+  const r=await db.from("obra_material").insert({obra:o,descripcion:d,cantidad:c?Number(c):null,entregado_a:p?+p:null,creado_por:worker?worker.nombre:"Admin"});if(r.error)return msg("#hErr",r.error.message,true);
+  matAddOpen=false;await cargarMat();reMat();msg("#hOk","📝 Material anotado en "+o+".");
+}
+window.addMat=addMat;
+async function resolverMat(id,estado){
+  const r=await db.from("obra_material").update({estado,resuelto_at:new Date().toISOString(),resuelto_por:worker?worker.nombre:"Admin"}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);
+  await cargarMat();reMat();msg("#hOk",estado==="devuelto"?"↩ Material devuelto.":"Material marcado como gastado.");
+}
+window.resolverMat=resolverMat;
+
+/* ADMIN: asignar / quitar vehículos */
+let vehAsigId=null,vehQuitId=null;
+function ahoraLocal(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+function vehAdmLista(){
+  const vs=(vehiculos||[]).filter(v=>v.activo!==false).slice().sort((a,b)=>(b.en_uso?1:0)-(a.en_uso?1:0)||(a.nombre||"").localeCompare(b.nombre||""));
+  if(!vs.length)return '<p class="empty">No hay vehículos.</p>';
+  return vs.map(v=>{let a;
+    if(v.en_uso){a=vehQuitId===v.id?`<div class="archbox"><span>Devuelto el</span><input type="datetime-local" id="vqh${v.id}" value="${ahoraLocal()}"><button class="rowbtn grn" onclick="admQuitarVeh(${v.id})">Confirmar</button><button class="rowbtn" onclick="setVehQuit(null)">Cancelar</button></div>`:`<button class="rowbtn" onclick="setVehQuit(${v.id})">↩ Quitar / devolver</button>`;}
+    else{a=vehAsigId===v.id?`<div style="margin-top:8px"><select id="vap${v.id}" style="font-size:14px;padding:11px"><option value="">— ¿A quién se lo asignas? —</option>${personaOpts()}</select><div class="archbox"><span>Desde</span><input type="datetime-local" id="vad${v.id}" value="${ahoraLocal()}"><button class="rowbtn blue" onclick="admAsignarVeh(${v.id})">Asignar</button><button class="rowbtn" onclick="setVehAsig(null)">Cancelar</button></div></div>`:`<button class="rowbtn blue" onclick="setVehAsig(${v.id})">👤 Asignar a una persona</button>`;}
+    return `<div class="row"><div class="t">${esc(up(v.nombre))} <span class="badge b-veh">${esc(up(v.matricula))}</span> ${v.en_uso?'<span class="badge b-use">En uso</span>':'<span class="badge b-ok">Libre</span>'}</div>${v.en_uso?`<div class="m">Lo lleva: <b>${esc(condMap[v.conductor_actual_id]||"—")}</b></div>`:""}${a}</div>`;}).join("");
+}
+function reVehAdm(){const e=$("#avuso");if(e)e.innerHTML=vehAdmLista();}
+function setVehAsig(id){vehAsigId=id;vehQuitId=null;reVehAdm();}
+window.setVehAsig=setVehAsig;
+function setVehQuit(id){vehQuitId=id;vehAsigId=null;reVehAdm();}
+window.setVehQuit=setVehQuit;
+async function admAsignarVeh(vid){
+  const p=$("#vap"+vid)?.value;if(!p){flashInput("vap"+vid);return msg("#vErr","Elige a la persona.",true);}
+  const d=$("#vad"+vid)?.value;const desde=d?new Date(d).toISOString():new Date().toISOString();
+  const ya=(vehiculos||[]).find(x=>x.en_uso&&x.conductor_actual_id===+p);if(ya)return msg("#vErr",(condMap[p]||"Esa persona")+" ya lleva "+up(ya.nombre)+". Quítaselo antes.",true);
+  const chk=await db.from("vehiculos").select("en_uso").eq("id",vid).single();if(!chk.error&&chk.data&&chk.data.en_uso){await loadBase();reVehAdm();return msg("#vErr","Ese vehículo ya está en uso.",true);}
+  const r1=await db.from("registros").insert({conductor_id:+p,vehiculo_id:vid,created_at:desde,asignado_por:"Admin"});if(r1.error)return msg("#vErr",r1.error.message,true);
+  const r2=await db.from("vehiculos").update({en_uso:true,conductor_actual_id:+p}).eq("id",vid);if(r2.error)return msg("#vErr",r2.error.message,true);
+  vehAsigId=null;await loadBase();await aVeh();msg("#vOk","👤 "+up(vehMap[vid]?.nombre||"Vehículo")+" asignado a "+(condMap[p]||"")+".");
+}
+window.admAsignarVeh=admAsignarVeh;
+async function admQuitarVeh(vid){
+  const d=$("#vqh"+vid)?.value;const hasta=d?new Date(d).toISOString():new Date().toISOString();
+  const r1=await db.from("registros").update({fecha_devolucion:hasta}).eq("vehiculo_id",vid).is("fecha_devolucion",null);if(r1.error)return msg("#vErr",r1.error.message,true);
+  const r2=await db.from("vehiculos").update({en_uso:false,conductor_actual_id:null}).eq("id",vid);if(r2.error)return msg("#vErr",r2.error.message,true);
+  vehQuitId=null;await loadBase();await aVeh();msg("#vOk","↩ "+up(vehMap[vid]?.nombre||"Vehículo")+" devuelto.");
+}
+window.admQuitarVeh=admQuitarVeh;
+
 /* OBRAS como botones + CAMBIO DE OBRA */
 let hObra=null,aObra=null,moveId=null;
 function agruparObra(list){const g={};list.forEach(h=>{const k=h.obra_actual||"Sin obra";(g[k]=g[k]||[]).push(h);});return g;}
 function ordenHerr(l){return l.slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")||(a.codigo||"").localeCompare(b.codigo||""));}
-function obraTiles(g){const ks=Object.keys(g).sort();const tot=ks.reduce((n,k)=>n+g[k].length,0);return `<p class="count">${ks.length} obra${ks.length!==1?"s":""} con herramientas · ${tot} en total</p><div class="tilegrid">`+ks.map(o=>`<button class="tile" onclick="openObra('${encodeURIComponent(o)}')"><div class="tn">${esc(up(o))}</div><div class="tc">${g[o].length} herram.</div></button>`).join("")+`</div>`;}
-function openObra(enc){const o=decodeURIComponent(enc);moveId=null;if(worker){hObra=o;repairId=null;renderHerr();}else{aObra=o;rInv();}}
+function obraTiles(g){const mp={};matPendAll().forEach(x=>mp[x.obra]=(mp[x.obra]||0)+1);const ks=[...new Set([...Object.keys(g),...Object.keys(mp)])].sort();const tot=Object.keys(g).reduce((n,k)=>n+g[k].length,0);const ir=`<div style="display:flex;gap:8px;margin-bottom:10px"><select id="obraIr" style="flex:1;font-size:14px;padding:10px"><option value="">— Abrir otra obra (para anotar material) —</option><option value="Taller">Taller</option>${obraOpts()}</select><button class="rowbtn blue" style="margin-top:0" onclick="irObra()">Abrir</button></div>`;if(!ks.length)return ir+'<p class="empty">No hay herramientas ni material en obra ahora mismo.</p>';return ir+`<p class="count">${ks.length} obra${ks.length!==1?"s":""} · ${tot} herramientas en obra</p><div class="tilegrid">`+ks.map(o=>`<button class="tile" onclick="openObra('${encodeURIComponent(o)}')"><div class="tn">${esc(up(o))}</div><div class="tc">${g[o]?g[o].length+" herram.":""}${g[o]&&mp[o]?" · ":""}${mp[o]?mp[o]+" material":""}</div></button>`).join("")+`</div>`;}
+function irObra(){const v=$("#obraIr")?.value;if(v)openObra(encodeURIComponent(v));}
+window.irObra=irObra;
+function openObra(enc){const o=decodeURIComponent(enc);moveId=null;matAddOpen=false;if(worker){hObra=o;repairId=null;renderHerr();}else{aObra=o;rInv();}}
 window.openObra=openObra;
 function backToObras(){moveId=null;if(worker){hObra=null;repairId=null;renderHerr();}else{aObra=null;rInv();}}
 window.backToObras=backToObras;
@@ -757,15 +845,15 @@ async function renderAdmin(){
 function aGo(t){if(adminRol==="herr"&&(t==="veh"||t==="fic"))t="herr";[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")aVeh();if(t==="fic")aFic();if(t==="herr")aHerr();if(t==="epi")aEpi();if(t==="inf")aInf();refreshBadges();}
 window.aGo=aGo;
 async function aVeh(){
-  $("#app").innerHTML=`<div class="card"><h2>Vehículos en uso ahora</h2><div id="avuso">${vehUsoAhora()}</div></div><div class="card"><h2>Historial de vehículos</h2><button class="rowbtn" style="width:100%" onclick="togHist('avwrap',this,'📋 Ver historial de vehículos')">📋 Ver historial de vehículos</button><div id="avwrap" style="display:none;margin-top:10px">${archBox('veh')}<p class="hint">Quién ha cogido y devuelto cada vehículo.</p><input id="afil" placeholder="Buscar conductor, vehículo o matrícula" oninput="rVeh()"><div id="avbody"><p class="empty">Cargando…</p></div></div></div>`;
-  const {data,error}=await db.from("registros").select("conductor_id,vehiculo_id,created_at,fecha_devolucion").eq("archivado",false).order("created_at",{ascending:false}).limit(500);
+  $("#app").innerHTML=`<div class="card"><h2>Vehículos</h2><p class="hint">Puedes asignar un vehículo a una persona (si le falla el móvil o se olvidó de cogerlo) y quitárselo después. Queda en el historial.</p><div id="avuso">${vehAdmLista()}</div><div id="vOk" class="ok"></div><div id="vErr" class="error"></div></div><div class="card"><h2>Historial de vehículos</h2><button class="rowbtn" style="width:100%" onclick="togHist('avwrap',this,'📋 Ver historial de vehículos')">📋 Ver historial de vehículos</button><div id="avwrap" style="display:none;margin-top:10px">${archBox('veh')}<p class="hint">Quién ha cogido y devuelto cada vehículo.</p><input id="afil" placeholder="Buscar conductor, vehículo o matrícula" oninput="rVeh()"><div id="avbody"><p class="empty">Cargando…</p></div></div></div>`;
+  const {data,error}=await db.from("registros").select("conductor_id,vehiculo_id,created_at,fecha_devolucion,asignado_por").eq("archivado",false).order("created_at",{ascending:false}).limit(500);
   window._regs=error?[]:data;rVeh();
 }
 function rVeh(){
   const q=($("#afil")?.value||"").toLowerCase();
-  const rows=(window._regs||[]).map(r=>{const c=condMap[r.conductor_id]||"?",v=vehMap[r.vehiculo_id];return {c,vn:v?up(v.nombre):"veh #"+r.vehiculo_id,mat:v?up(v.matricula):"",ts:r.created_at,dev:r.fecha_devolucion};}).filter(r=>!q||(r.c+" "+r.vn+" "+r.mat).toLowerCase().includes(q));
+  const rows=(window._regs||[]).map(r=>{const c=condMap[r.conductor_id]||"?",v=vehMap[r.vehiculo_id];return {c,vn:v?up(v.nombre):"veh #"+r.vehiculo_id,mat:v?up(v.matricula):"",ts:r.created_at,dev:r.fecha_devolucion,adm:r.asignado_por};}).filter(r=>!q||(r.c+" "+r.vn+" "+r.mat).toLowerCase().includes(q));
   if(!rows.length){$("#avbody").innerHTML='<p class="empty">Sin registros.</p>';return;}
-  $("#avbody").innerHTML=rows.map(r=>`<div class="row"><div class="t">${esc(r.c)} → ${esc(r.vn)} <span class="badge b-veh">${esc(r.mat)}</span></div><div class="m">Cogido: ${fmt(r.ts)}</div><div class="d">${r.dev?"Devuelto: "+fmt(r.dev):'<b style="color:var(--amber)">Aún en uso</b>'}</div></div>`).join("");
+  $("#avbody").innerHTML=rows.map(r=>`<div class="row"><div class="t">${esc(r.c)} → ${esc(r.vn)} <span class="badge b-veh">${esc(r.mat)}</span>${r.adm?' <span class="badge b-alq">Asignado por '+esc(r.adm)+'</span>':''}</div><div class="m">Cogido: ${fmt(r.ts)}</div><div class="d">${r.dev?"Devuelto: "+fmt(r.dev):'<b style="color:var(--amber)">Aún en uso</b>'}</div></div>`).join("");
 }
 window.rVeh=rVeh;
 function togHist(id,btn,lbl){const d=$("#"+id);if(!d)return;const show=d.style.display==="none";d.style.display=show?"block":"none";if(btn)btn.textContent=show?"Ocultar":lbl;}
@@ -835,14 +923,14 @@ function admRepairForm(id){return `<div style="margin-top:9px"><input id="arep${
 async function aHerr(){
   $("#app").innerHTML=`<div class="card"><h2>Herramientas</h2><input id="ahfil" placeholder="Buscar herramienta o nº serie" oninput="rInv()"><div class="subtabs" style="margin-top:12px"><button id="ia" onclick="aHSet('almacen')">Inventario</button><button id="io" onclick="aHSet('obra')">Obras</button><button id="ir" onclick="aHSet('reparacion')">Reparar</button><button id="ib" onclick="aHSet('baja')">Baja</button><button id="is" onclick="aHSet('sol')">Solicitudes</button><button id="ial" onclick="aHSet('alq')">Alquiler</button></div><div id="ahbody"><p class="empty">Cargando…</p></div><div id="hOk" class="ok"></div><div id="hErr" class="error"></div></div><div class="card"><h2>Auditoría de movimientos</h2><button class="rowbtn" style="width:100%" onclick="togHist('amovw',this,'📋 Ver auditoría de movimientos')">📋 Ver auditoría de movimientos</button><div id="amovw" style="display:none;margin-top:10px">${archBox('herr')}<div id="amov"><p class="empty">Cargando…</p></div></div></div>`;
   const [inv,mov]=await Promise.all([db.from("herramientas").select("*").order("nombre"),db.from("herramientas_mov").select("*").eq("archivado",false).order("created_at",{ascending:false}).limit(200)]);
-  window._invAll=inv.error?[]:inv.data;window._inv=window._invAll.filter(h=>h.estado!=="devuelto_prov");window._hmap={};window._inv.forEach(h=>window._hmap[h.id]=h.nombre);await loadASol();aHSet(_bc.herr>0?"sol":"almacen");
+  await cargarMat();window._invAll=inv.error?[]:inv.data;window._inv=window._invAll.filter(h=>h.estado!=="devuelto_prov");window._hmap={};window._inv.forEach(h=>window._hmap[h.id]=h.nombre);await loadASol();aHSet(_bc.herr>0?"sol":"almacen");
   const m=mov.error?[]:mov.data;
   $("#amov").innerHTML=m.length?m.map(x=>`<div class="row"><div class="t">${esc(up(window._hmap[x.herramienta_id]||x.herramienta_nombre||"herr #"+x.herramienta_id))} — ${movLabel(x.tipo)}</div><div class="m">${esc(condMap[x.trabajador_id]||"—")}${x.obra?" · "+esc(x.obra):""}${x.nota?" · "+esc(x.nota):""}</div><div class="d">${fmt(x.created_at)}</div></div>`).join(""):'<p class="empty">Sin movimientos todavía.</p>';
 }
-function aHSet(s){aHSub=s;admRepairId=null;aObra=null;moveId=null;invReset();const map={almacen:"ia",obra:"io",reparacion:"ir",baja:"ib",sol:"is",alq:"ial"};["ia","io","ir","ib","is","ial"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===map[s]);});rInv();}
+function aHSet(s){aHSub=s;admRepairId=null;aObra=null;moveId=null;admAsigId=null;matAddOpen=false;invReset();const map={almacen:"ia",obra:"io",reparacion:"ir",baja:"ib",sol:"is",alq:"ial"};["ia","io","ir","ib","is","ial"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===map[s]);});rInv();}
 window.aHSet=aHSet;
 function movLabel(t){return t==="coger"?"Cogida":t==="devolver"?"Devuelta":t==="averia"?"Enviada a reparación":t==="reparada"?"Reparada":t==="baja"?"Dada de baja":t==="cambio_obra"?"Cambio de obra":t==="devuelta_proveedor"?"Devuelta al proveedor":esc(t);}
-async function refreshInv(){const inv=await db.from("herramientas").select("*").order("nombre");window._invAll=inv.error?[]:inv.data;window._inv=window._invAll.filter(h=>h.estado!=="devuelto_prov");window._hmap={};window._inv.forEach(h=>window._hmap[h.id]=h.nombre);rInv();}
+async function refreshInv(){const inv=await db.from("herramientas").select("*").order("nombre");await cargarMat();window._invAll=inv.error?[]:inv.data;window._inv=window._invAll.filter(h=>h.estado!=="devuelto_prov");window._hmap={};window._inv.forEach(h=>window._hmap[h.id]=h.nombre);rInv();}
 window.refreshInv=refreshInv;
 async function loadASol(){const s=await db.from("herramienta_solicitudes").select("*").order("created_at",{ascending:false}).limit(200);window._asol=s.error?[]:s.data;}
 function renderASol(body){
@@ -885,12 +973,11 @@ function rInv(){applyBadges();
     }
   }else if(aHSub==="obra"){
     list=list.filter(h=>h.estado==="en_uso");
-    if(!list.length){body.innerHTML='<p class="empty">Ninguna herramienta en obra.</p>';return;}
     const g=agruparObra(list);
-    const fila=h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${q?" · "+esc(h.obra_actual||""):""}</div>${moveId===h.id?moveForm(h.id):`<div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="admDevolver(${h.id})">Devolver al almacén</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button></div>`}</div>`;
+    const fila=h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${q?" · "+esc(h.obra_actual||""):""}</div>${admAcciones(h)}</div>`;
     if(q){body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+list.map(fila).join("");}
-    else if(!aObra||!g[aObra]){aObra=null;body.innerHTML=obraTiles(g);}
-    else{body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(aObra))} · ${g[aObra].length} herramienta${g[aObra].length!==1?"s":""}</div>`+ordenHerr(g[aObra]).map(fila).join("");}
+    else if(!aObra){body.innerHTML=obraTiles(g);}
+    else{const l=g[aObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(aObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(aObra);}
   }else if(aHSub==="reparacion"){
     list=list.filter(h=>h.estado==="reparacion");
     body.innerHTML=`<p class="count">${list.length} en reparación</p>`+(list.length?list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}${h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:""}<div class="d">Reportada por: ${esc(condMap[h.responsable_id]||"—")}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="admReparada(${h.id})">Marcar reparada</button><button class="rowbtn" style="flex:1" onclick="admBaja(${h.id})">Dar de baja</button></div></div>`).join(""):'<p class="empty">Nada en reparación.</p>');
@@ -962,7 +1049,7 @@ function invUnitCard(h){
   let foot;
   if(invEditId===h.id)foot=invEditForm(h);
   else if(invDelId===h.id)foot=`<div style="display:flex;gap:8px;margin-top:8px;align-items:center"><span class="d" style="flex:1">¿Borrar para siempre?</span><button class="rowbtn" style="flex:1" onclick="setInvDel(null)">No</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="delHerr(${h.id})">Sí, borrar</button></div>`;
-  else foot=`<div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setInvEdit(${h.id})">✎ Editar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="setInvDel(${h.id})">Borrar</button></div>`;
+  else foot=admAcciones(h)+`<div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setInvEdit(${h.id})">✎ Editar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="setInvDel(${h.id})">Borrar</button></div>`;
   return `<div class="row"><div class="t">${esc(up(h.codigo||h.nombre))} ${estBadge(h.estado)}</div>${meta}${herrInfo(h)}${con}${foot}</div>`;
 }
 function renderInv(body){
