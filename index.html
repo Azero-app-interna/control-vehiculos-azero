@@ -205,7 +205,7 @@ async function boot(){
   else if(!params.has("admin")){token=lsGet("azero_token");}
   if(params.has("admin"))return startAdmin();
   if(token){
-    const {data,error}=await db.from("conductores").select("id,nombre,puede_herr,rol_herr").eq("token",token).limit(1);
+    const {data,error}=await db.from("conductores").select("id,nombre,puede_herr,rol_herr,puede_epi_foto").eq("token",token).limit(1);
     if(!error&&data&&data.length){worker=data[0];return startPersonal();}
     lsDel("azero_token");
     return renderCenter("Enlace no válido","Este enlace personal no es correcto. Pide a administración que te envíe el tuyo.",true);
@@ -505,23 +505,25 @@ function renderHerr(){applyBadges();
   if(hSub==="missol"){renderMisSol(body);return;}
   if(hSub==="solicitudes"){renderGestSol(body);return;}
   if(hSub==="almacen"){
-    const disp=herrList.filter(h=>h.estado==="disponible").filter(match);
+    const vis=herrList.filter(h=>h.estado!=="baja");
+    const disp=vis.filter(h=>h.estado==="disponible").filter(match);
     if(q){
-      if(!disp.length){body.innerHTML='<p class="empty">Sin resultados para esa búsqueda.</p>';return;}
-      body.innerHTML=`<p class="count">${disp.length} resultado${disp.length!==1?"s":""}</p>`+disp.sort((a,b)=>(a.codigo||"").localeCompare(b.codigo||"")).map(g?unitRow:unitRowView).join("");
+      const res=vis.filter(match);
+      if(!res.length){body.innerHTML='<p class="empty">Sin resultados para esa búsqueda.</p>';return;}
+      body.innerHTML=`<p class="count">${res.length} resultado${res.length!==1?"s":""} · ${disp.length} disponible${disp.length!==1?"s":""}</p>`+res.sort((a,b)=>(a.estado==="disponible"?0:1)-(b.estado==="disponible"?0:1)||(a.codigo||"").localeCompare(b.codigo||"")).map(g?unitRow:unitRowView).join("");
     }else if(!hFam){
-      const fam={};disp.forEach(h=>{const f=familiaDe(h);fam[f]=(fam[f]||0)+1;});
-      const fams=Object.keys(fam).sort();
-      if(!fams.length){body.innerHTML='<p class="empty">No hay herramientas disponibles en el almacén.</p>';return;}
-      body.innerHTML=`<p class="count">${fams.length} familias · ${disp.length} disponibles</p><div class="tilegrid">`+fams.map(f=>`<button class="tile" onclick="openFam('${encodeURIComponent(f)}')"><div class="tn">${esc(up(f))}</div><div class="tc">${fam[f]} disp.</div></button>`).join("")+`</div>`;
+      const fam={},famT={};vis.forEach(h=>{const f=familiaDe(h);famT[f]=(famT[f]||0)+1;if(h.estado==="disponible")fam[f]=(fam[f]||0)+1;});
+      const fams=Object.keys(famT).sort();
+      if(!fams.length){body.innerHTML='<p class="empty">No hay herramientas en el inventario.</p>';return;}
+      body.innerHTML=`<p class="count">${fams.length} familias · ${disp.length} disponibles</p><div class="tilegrid">`+fams.map(f=>`<button class="tile" style="${fam[f]?"":"opacity:.6"}" onclick="openFam('${encodeURIComponent(f)}')"><div class="tn">${esc(up(f))}</div><div class="tc">${fam[f]||0} disp.${famT[f]>(fam[f]||0)?" / "+famT[f]:""}</div></button>`).join("")+`</div>`;
     }else if(!hDetail){
-      const inFam=disp.filter(h=>familiaDe(h)===hFam);
-      const tot={},av={};herrList.filter(h=>familiaDe(h)===hFam).forEach(h=>{tot[h.nombre]=(tot[h.nombre]||0)+1;});inFam.forEach(h=>{av[h.nombre]=(av[h.nombre]||0)+1;});
-      const tipos=Object.keys(av).sort();
-      if(!tipos.length){body.innerHTML=backBar("Volver a familias","backToFam()")+'<p class="empty">No hay unidades disponibles en esta familia.</p>';return;}
-      body.innerHTML=backBar("Volver a familias","backToFam()")+`<div class="crumb">${esc(up(hFam))} · ${inFam.length} disponibles</div><div class="tilegrid">`+tipos.map(n=>`<button class="tile" onclick="openTipo('${encodeURIComponent(n)}')"><div class="tn">${esc(up(n))}</div><div class="tc">${av[n]} disp.${tot[n]>av[n]?" / "+tot[n]:""}</div></button>`).join("")+`</div>`;
+      const enFam=vis.filter(h=>familiaDe(h)===hFam);
+      const tot={},av={};enFam.forEach(h=>{tot[h.nombre]=(tot[h.nombre]||0)+1;if(h.estado==="disponible")av[h.nombre]=(av[h.nombre]||0)+1;});
+      const tipos=Object.keys(tot).sort();const nDisp=enFam.filter(h=>h.estado==="disponible").length;
+      if(!tipos.length){body.innerHTML=backBar("Volver a familias","backToFam()")+'<p class="empty">No hay herramientas en esta familia.</p>';return;}
+      body.innerHTML=backBar("Volver a familias","backToFam()")+`<div class="crumb">${esc(up(hFam))} · ${nDisp} disponibles de ${enFam.length}</div><div class="tilegrid">`+tipos.map(n=>`<button class="tile" style="${av[n]?"":"opacity:.6"}" onclick="openTipo('${encodeURIComponent(n)}')"><div class="tn">${esc(up(n))}</div><div class="tc">${av[n]||0} disp.${tot[n]>(av[n]||0)?" / "+tot[n]:""}</div></button>`).join("")+`</div>`;
     }else{
-      const units=herrList.filter(h=>h.nombre===hDetail).sort((a,b)=>(a.codigo||"").localeCompare(b.codigo||""));
+      const units=herrList.filter(h=>h.nombre===hDetail&&h.estado!=="baja").sort((a,b)=>(a.estado==="disponible"?0:1)-(b.estado==="disponible"?0:1)||(a.codigo||"").localeCompare(b.codigo||""));
       const dispN=units.filter(h=>h.estado==="disponible").length;
       let head=backBar("Volver a "+hFam,"backToTipos()")+`<div class="crumb">${esc(up(hDetail))} · ${dispN} disponible${dispN!==1?"s":""} de ${units.length}</div>`;
       if(!g){head+=(hReqTipo===hDetail?solicitarForm(hDetail):`<button class="rowbtn blue" style="width:100%;margin-bottom:8px" onclick="openSolicitar('${encodeURIComponent(hDetail)}')">Solicitar para una obra</button>`)+units.map(unitRowView).join("");}
@@ -586,7 +588,7 @@ async function subirFoto(i){
     const url=db.storage.from("herramientas").getPublicUrl(path).data.publicUrl;
     const r=await db.from(tabla).update({foto_url:url}).eq("id",id);if(r.error)throw r.error;
     msg(okSel,"✅ Foto guardada.");
-    if(tabla==="epis")await refreshAEpi();else if(worker)await refreshHerr();else await refreshInv();
+    if(tabla==="epis"){if(worker)await refreshEpi();else await refreshAEpi();}else if(worker)await refreshHerr();else await refreshInv();
   }catch(e){msg(errSel,"No se pudo subir la foto: "+(e.message||e),true);}
 }
 function epiFotoBox(it,adm){const foto=it.foto_url?`<img class="hthumb" src="${esc(it.foto_url)}" alt="foto" loading="lazy" onclick="verFoto(this.src)">`:"";const btn=adm?`<button class="rowbtn" style="margin-top:4px;padding:7px 10px" onclick="pedirFoto(${it.id},'epis')">📷 ${it.foto_url?"Cambiar foto":"Subir foto"}</button>`:"";if(!foto&&!btn)return "";return `<div class="hinfo">${foto}<div class="hinfo-r">${btn}</div></div>`;}
@@ -792,7 +794,7 @@ function renderEpi(){applyBadges();
       body.innerHTML=esp+`<p class="count">${grupos.length} grupos</p><div class="tilegrid">`+grupos.map(k=>`<button class="tile" onclick="openEGrupo('${encodeURIComponent(k)}')"><div class="tn">${esc(up(k))}</div><div class="tc">${g[k]} artículo${g[k]>1?"s":""}</div></button>`).join("")+`</div>`;
     }else{
       const items=activos.filter(x=>grupoEpi(x)===eGrupo).sort((a,b)=>a.nombre.localeCompare(b.nombre));
-      body.innerHTML=backBar("Volver a grupos","backEGrupo()")+`<div class="crumb">${esc(up(eGrupo))}</div>`+items.map(it=>{const tl=tallasEpi(it);const tot=totalStock(it);return `<div class="row"><div class="t">${esc(up(it.nombre))}</div><div class="m">${tl.length?("Tallas: "+esc(tl.join(", "))+" · "+tot+" en stock"):(it.stock>0?"Stock: "+it.stock:"Sin stock (se pedirá)")}</div>${epiFotoBox(it,false)}${epiReqId===it.id?reqForm(it):`<button class="rowbtn blue" onclick="openReq(${it.id})">Solicitar</button>`}</div>`;}).join("");
+      body.innerHTML=backBar("Volver a grupos","backEGrupo()")+`<div class="crumb">${esc(up(eGrupo))}</div>`+items.map(it=>{const tl=tallasEpi(it);const tot=totalStock(it);return `<div class="row"><div class="t">${esc(up(it.nombre))}</div><div class="m">${tl.length?("Tallas: "+esc(tl.join(", "))+" · "+tot+" en stock"):(it.stock>0?"Stock: "+it.stock:"Sin stock (se pedirá)")}</div>${epiFotoBox(it,!!worker.puede_epi_foto)}${epiReqId===it.id?reqForm(it):`<button class="rowbtn blue" onclick="openReq(${it.id})">Solicitar</button>`}</div>`;}).join("");
     }
   }else{
     if(!epiMias.length){body.innerHTML='<p class="empty">Aún no has solicitado ningún EPI.</p>';return;}
