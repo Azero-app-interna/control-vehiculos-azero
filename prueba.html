@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2328">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AZERO">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<title>AZERO — Control interno</title>
+<style>
+:root{
+  --bg:#f4f3f1; --card:#fff; --ink:#1f2328; --muted:#8a8781; --line:#e6e3df;
+  --brand:#1f2328; --accent:#e2680f; --accent2:#b9540b; --green:#177245; --red:#c0392b; --amber:#b7791f;
+  --radius:10px; --shadow:0 4px 16px #1f232810;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Archivo,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:600px;margin:auto;padding:0 16px 40px}
+.appbar{background:#fff;color:var(--ink);border-top:4px solid var(--accent);border-bottom:1px solid var(--line);margin:0 -16px;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+.brand b{display:block;font-size:21px;font-weight:900;letter-spacing:1px;line-height:1;color:var(--ink)}
+.brand span{display:block;font-size:10px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-top:3px;font-weight:700}
+.who{margin-left:auto;text-align:right;font-size:13px;line-height:1.25}
+.who b{display:block;font-size:14px;font-weight:800}
+.who span{color:var(--muted);font-size:11px}
+.linkbtn{background:none;border:0;color:var(--accent);font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-decoration:underline;font-weight:700}
+.tabs{display:flex;gap:8px;background:#fff;border-bottom:1px solid var(--line);margin:0 -16px;padding:22px 16px 12px;position:sticky;top:63px;z-index:19}
+.tabs button{flex:1;border:0;border-radius:8px;padding:11px 6px;font-size:13px;font-weight:700;background:#f0eeeb;color:#6b6862;cursor:pointer;text-transform:uppercase;letter-spacing:.5px}
+.tabs button.active{background:var(--accent);color:#fff;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:18px;font-weight:900}
+.card .hint{color:var(--muted);font-size:13px;margin:0 0 8px}
+label{font-weight:800;display:block;margin:14px 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#6b6862}
+select,input{width:100%;padding:14px;border:1px solid #d9d5cf;border-radius:8px;background:#fff;font-size:16px;color:var(--ink);font-family:inherit}
+select{letter-spacing:.4px;font-weight:700}
+button.primary{width:100%;border:0;border-radius:8px;padding:16px;font-size:17px;font-weight:900;background:var(--accent);color:#fff;margin-top:16px;cursor:pointer;letter-spacing:.5px}
+button.primary:active{background:var(--accent2)}
+button:disabled{opacity:.5}
+.subtabs{display:flex;gap:8px;margin-bottom:8px}
+.subtabs button{flex:1;min-width:0;border:0;border-radius:8px;padding:11px 4px;font-size:12px;font-weight:800;background:#f0eeeb;color:#6b6862;cursor:pointer;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.subtabs button.active{background:var(--brand);color:#fff}
+.tabs button,.subtabs button{position:relative;overflow:visible}
+.tbadge{position:absolute;top:-8px;right:-6px;background:#e5322d;color:#fff;border-radius:11px;min-width:20px;height:20px;padding:0 6px;font-size:11px;font-weight:800;line-height:20px;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px #fff;animation:tbpop .35s ease-out;z-index:2}
+@keyframes tbpop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.row{padding:14px 2px;border-bottom:2px solid #f0eeeb}
+.row:last-child{border-bottom:0}
+.row .t{font-weight:800;letter-spacing:.3px}
+.row .m{color:var(--muted);font-size:13px;margin-top:2px}
+.row .d{color:#a29d95;font-size:12px;margin-top:2px}
+.badge{display:inline-block;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:800;margin-left:4px;vertical-align:middle;text-transform:uppercase}
+.b-ok{background:#e6f2ea;color:var(--green)}
+.b-use{background:#fdeede;color:var(--amber)}
+.b-rep{background:#fdeded;color:var(--red)}
+.b-alq{background:#e8eefc;color:#2b55c4}
+.b-venc{background:#d93025;color:#fff}
+.b-in{background:#177245;color:#fff}
+.b-out{background:#c0392b;color:#fff}
+.b-veh{background:#eef1f5;color:#1f2328}
+.b-zona{background:#faf1e8;color:var(--accent)}
+.rowbtn{width:auto;padding:9px 16px;font-size:12px;font-weight:800;border:0;border-radius:6px;background:#f0eeeb;color:#25303c;cursor:pointer;margin-top:9px;text-transform:uppercase;letter-spacing:.4px}
+.rowbtn.blue{background:var(--accent);color:#fff}
+.rowbtn.grn{background:var(--green);color:#fff}
+.flex{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.btnrow{display:flex;gap:10px;margin-top:16px}
+.btnrow button{flex:1;border:0;border-radius:8px;padding:18px;font-size:17px;font-weight:900;color:#fff;cursor:pointer;letter-spacing:.5px}
+.b-entrada{background:var(--green)}
+.b-salida{background:var(--red)}
+.gps{background:#faf6f2;border:1px solid #f0e3d7;border-radius:8px;padding:11px;margin-top:12px;font-size:13px;color:#5a544d;font-weight:600}
+.ok{display:none;background:#e6f2ea;color:var(--green);padding:12px;border-radius:8px;margin-top:14px;font-weight:800;font-size:14px}
+.error{display:none;background:#fdeded;color:var(--red);padding:12px;border-radius:8px;margin-top:14px;font-size:14px}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+.count{color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin:18px 2px 4px}
+.center{max-width:380px;margin:14vh auto 0;text-align:center}
+.center .wm{font-size:32px;font-weight:900;letter-spacing:2px;color:var(--ink)}
+.center .wms{font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin:4px 0 22px;font-weight:700}
+.center h1{font-size:22px;margin:0 0 6px;font-weight:900}
+.center p{color:var(--muted);font-size:14px;margin:0 0 18px}
+a.maps{color:var(--accent);text-decoration:none;font-size:12px}
+#hobrawrap{background:#fff4ec;border:1px solid #f6d3b3;border-radius:8px;padding:6px 12px 12px;margin-top:8px}
+#hobrawrap label{color:var(--accent)}
+.tilegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.tile{min-width:0}
+.subtabs{flex-wrap:wrap}
+.subtabs:has(> button:nth-child(4)) button{flex:1 1 calc(50% - 4px)}
+.subtabs:has(> button:nth-child(5)) button{flex:1 1 calc(33.33% - 6px)}
+.hinfo{display:flex;gap:10px;align-items:center;margin-top:6px}
+.hthumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;flex:none;background:#f0eeeb}
+.hinfo-r{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.sn{display:inline-block;background:#1f2328;color:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700;padding:4px 9px;border-radius:6px;letter-spacing:.4px;overflow-wrap:anywhere}
+.sn.none{background:#f0eeeb;color:#6b6862;font-family:inherit;font-size:11px}
+#fotoPick{position:fixed;inset:0;background:#0008;z-index:98;display:flex;align-items:flex-end;justify-content:center}
+#fotoPick .fpbox{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px 16px 22px;box-shadow:0 -4px 20px #0003}
+#fotoPick .rowbtn{display:block;padding:14px;font-size:13px}
+#fotoView{position:fixed;inset:0;background:#000d;z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#fotoView img{max-width:94vw;max-height:88vh;border-radius:8px}
+.archbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#faf6f2;border:1px dashed var(--line);border-radius:8px;padding:10px;margin:8px 0}
+.archbox span{font-size:12px;font-weight:800;color:#6b6862;text-transform:uppercase}
+.archbox input{width:auto;flex:1;min-width:140px;padding:8px;font-size:14px}
+.rep table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 14px}
+.rep th,.rep td{border:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}
+.rep th{background:#f0eeeb}
+.rep h3{font-size:15px;margin:16px 0 4px;color:#e2680f;border-bottom:2px solid #e2680f;padding-bottom:3px}
+.rep h4{font-size:13px;margin:10px 0 2px}
+.repwrap{overflow-x:auto}
+#printArea{display:none}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff}#printArea .rep table{font-size:10px}#printArea h3{break-after:avoid}#printArea tr{break-inside:avoid}}
+.tile{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:20px 12px;min-height:92px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow);transition:border-color .12s,transform .05s}
+.tile:active{transform:scale(.97);border-color:var(--accent)}
+.tile .tn{font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.3px;color:var(--ink);line-height:1.15}
+.tile .tc{font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.4px}
+.tile .tchev{font-size:18px;color:var(--muted);font-weight:900}
+.tilegrid .tile{padding:16px 6px}
+.tilegrid .tile .tn{font-size:clamp(10px,3.1vw,15px);letter-spacing:0;overflow-wrap:anywhere}
+.backbar{display:flex;align-items:center;gap:8px;width:100%;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:15px 16px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;cursor:pointer;margin-bottom:12px;font-family:inherit;box-shadow:0 3px 10px #e2680f33}
+.backbar:active{background:var(--accent2)}
+.backbar .ar{font-size:20px;line-height:1}
+.crumb{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:2px 2px 8px}
+@keyframes flashreq{0%,100%{box-shadow:none;border-color:#d9d5cf}20%,60%{box-shadow:0 0 0 4px #c0392b40;border-color:var(--red)}40%,80%{box-shadow:0 0 0 2px #c0392b26;border-color:var(--red)}}
+input.flash,select.flash{animation:flashreq .8s ease;border-color:var(--red)!important}
+.vehaviso{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:11px 12px;border:2px solid var(--accent);border-radius:10px;background:#fff4ea;color:var(--ink);font-size:14px;line-height:1.35;animation:vapulse 2.4s ease-in-out infinite}
+.vehaviso .vtxt{flex:1}
+.vehaviso button{border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;padding:10px 12px;cursor:pointer;text-transform:uppercase;white-space:nowrap}
+@keyframes vapulse{0%,100%{box-shadow:0 0 0 0 rgba(226,104,15,.35)}50%{box-shadow:0 0 0 6px rgba(226,104,15,0)}}
+
+/* ===== Menú inferior estilo nativo (móvil) ===== */
+.tabs .tic{display:none}
+@media (max-width:760px){
+  main{padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;gap:0;padding:7px 4px calc(env(safe-area-inset-bottom) + 6px);border-bottom:0;border-top:1px solid var(--line);z-index:40}
+  .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;background:none;color:#8a8781;padding:2px 0;border-radius:0;text-transform:none;letter-spacing:0;font-size:10.5px;font-weight:600;min-width:0;-webkit-tap-highlight-color:transparent}
+  .tabs button.active{background:none;color:var(--accent);font-weight:700}
+  .tabs .tic{display:flex;align-items:center;justify-content:center}
+  .tabs .tic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tabs .tbadge{top:-4px;right:auto;left:calc(50% + 4px);min-width:18px;height:18px;line-height:18px;font-size:10px;padding:0 5px}
+  .appbar{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:10px}
+  /* iPhone: barra translúcida estilo Apple */
+  html.pf-ios .tabs{background:rgba(249,249,251,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  html.pf-ios .subtabs{background:#e9e9ee;border-radius:10px;padding:3px;gap:3px}
+  html.pf-ios .subtabs button{background:none;color:#3a3a3c;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border-radius:8px;padding:8px 4px}
+  html.pf-ios .subtabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+  /* Android: pastilla de color estilo Google */
+  html.pf-and .tabs{background:#f8ede5;border-top:0;padding-top:10px}
+  html.pf-and .tabs button{font-size:12px;font-weight:500;color:#52443c;gap:4px}
+  html.pf-and .tabs .tic{width:60px;height:32px;border-radius:16px;transition:background .2s}
+  html.pf-and .tabs .tic svg{width:24px;height:24px;stroke-width:2}
+  html.pf-and .tabs button.active{color:#2b160b;font-weight:700}
+  html.pf-and .tabs button.active .tic{background:#ffd9c2}
+  html.pf-and .tabs .tbadge{top:-2px;left:calc(50% + 8px)}
+  html.pf-and .subtabs{gap:6px}
+  html.pf-and .subtabs button{background:#fff;border:1px solid #c9b8ad;color:#52443c;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border-radius:9px;padding:9px 4px}
+  html.pf-and .subtabs button.active{background:#ffd9c2;border-color:#ffd9c2;color:#2b160b}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="appbar">
+    <div class="brand"><b>AZERO</b><span>Control interno</span></div>
+    <div class="who" id="who"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="app"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL="https://sujletbuufvaajommusm.supabase.co";
+const SB_KEY="sb_publishable_KooKb58QlNiOATewpMFv6Q_kcU-ASuY";
+const ADMIN_PASS="azero2026";
+const ADMIN_PASS_LIMIT="Azero2026limit";
+const VAPID_PUBLIC="BK6t9YiFOFHYF3uLwAxOKxupAL3RMpE1WtkDOpx1W09TMzvxbKp93FdaoWnSsfYyB-c3wvDlBNYZihI5Z4J_-HU";
+const db=supabase.createClient(SB_URL,SB_KEY);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+function urlB64ToU8(s){const pad="=".repeat((4-s.length%4)%4);const b=(s+pad).replace(/-/g,"+").replace(/_/g,"/");const raw=atob(b);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u;}
+
+const $=s=>document.querySelector(s);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function up(s){return String(s==null?"":s).toUpperCase();}
+function fmt(ts){return ts?new Date(ts).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}):"";}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+
+let worker=null, vehiculos=[], condMap={}, vehMap={}, obras=[], zonas=[], adminRol="full";
+const params=new URLSearchParams(location.search);
+const wmHTML='<div class="wm">AZERO</div><div class="wms">Control interno</div>';
+
+function distM(a,b,c,d){const R=6371000,r=Math.PI/180;const dLa=(c-a)*r,dLo=(d-b)*r;const s=Math.sin(dLa/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
+function resolverZona(lat,lng){let best=null,bd=1e12;zonas.forEach(z=>{const d=distM(lat,lng,z.lat,z.lng);if(d<=z.radio_m&&d<bd){bd=d;best=z.nombre;}});return best;}
+let geoErr="";
+function getPos(){return new Promise(res=>{
+  geoErr="";
+  if(!navigator.geolocation){geoErr="este móvil no permite ubicación";return res(null);}
+  const ok=p=>{lsSet("azero_ubic","1");res({lat:p.coords.latitude,lng:p.coords.longitude,precision_m:Math.round(p.coords.accuracy)});};
+  const fail=e=>{geoErr=e&&e.code===1?"permiso de ubicación denegado":e&&e.code===3?"no se pudo obtener la posición a tiempo":"ubicación no disponible";res(null);};
+  const go=()=>navigator.geolocation.getCurrentPosition(ok,e=>{
+    if(e&&e.code===3){navigator.geolocation.getCurrentPosition(ok,fail,{enableHighAccuracy:false,timeout:8000,maximumAge:600000});}else fail(e);
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  /* iPhone casi nunca informa "granted" aunque el permiso este dado: solo se descarta si esta DENEGADO */
+  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:"geolocation"}).then(st=>{if(st.state==="denied"){geoErr="permiso de ubicación denegado";res(null);}else go();}).catch(go);}
+  else go();
+});}
+async function activarUbic(){
+  const m=$("#ubicMsg");
+  if(!navigator.geolocation){if(m)m.textContent="Este móvil no permite ubicación.";return;}
+  navigator.geolocation.getCurrentPosition(
+    p=>{lsSet("azero_ubic","1");if(m)m.innerHTML='<b style="color:var(--green)">✅ Ubicación activada (±'+Math.round(p.coords.accuracy)+' m).</b>';updateUbicUI();},
+    e=>{if(m)m.textContent="No se concedió la ubicación. Actívala en los ajustes del móvil (Ubicación: Al usar la app) y reintenta.";},
+    {enableHighAccuracy:false,timeout:10000,maximumAge:0});
+}
+window.activarUbic=activarUbic;
+async function updateUbicUI(){
+  try{
+    const b=$("#ubicBtn"),m=$("#ubicMsg");
+    let state="prompt";
+    if(navigator.permissions&&navigator.permissions.query){try{state=(await navigator.permissions.query({name:"geolocation"})).state;}catch(e){}}
+    if(state==="granted"||(state!=="denied"&&lsGet("azero_ubic")==="1")){if(b)b.textContent="📍 Ubicación activada";if(m)m.innerHTML='<b style="color:var(--green)">✅ Activada.</b>';}
+    else if(state==="denied"){if(m)m.textContent="Ubicación bloqueada. Actívala en los ajustes del móvil si quieres que el fichaje registre la obra.";}
+  }catch(e){}
+}
+window.updateUbicUI=updateUbicUI;
+
+async function boot(){
+  let token=params.get("u");
+  if(token){lsSet("azero_token",token);}
+  else if(!params.has("admin")){token=lsGet("azero_token");}
+  if(params.has("admin"))return startAdmin();
+  if(token){
+    const {data,error}=await db.from("conductores").select("id,nombre,puede_herr,rol_herr,puede_epi_foto").eq("token",token).limit(1);
+    if(!error&&data&&data.length){worker=data[0];return startPersonal();}
+    lsDel("azero_token");
+    return renderCenter("Enlace no válido","Este enlace personal no es correcto. Pide a administración que te envíe el tuyo.",true);
+  }
+  startAdmin();
+}
+function renderCenter(title,text,adminLink){
+  $("#tabs").innerHTML="";$("#who").innerHTML="";
+  $("#app").innerHTML=`<div class="center">${wmHTML}<h1>${esc(title)}</h1><p>${esc(text)}</p>${adminLink?'<button class="linkbtn" style="font-size:14px" onclick="location.search=\'?admin=1\'">Entrar como administrador</button>':''}</div>`;
+}
+function startAdmin(){
+  worker=null;
+  if(lsGet("azero_admin")==="1"){adminRol=lsGet("azero_rol")||"full";return renderAdmin();}
+  $("#tabs").innerHTML="";$("#who").innerHTML="";
+  $("#app").innerHTML=`<div class="center">${wmHTML}<h1>Administrador</h1><p>Introduce la contraseña para ver los registros.</p><input id="pass" type="password" placeholder="Contraseña" autocomplete="off"><button class="primary" onclick="tryAdmin()">Entrar</button><div id="passErr" class="error"></div></div>`;
+  const i=$("#pass");i.addEventListener("keydown",e=>{if(e.key==="Enter")tryAdmin();});i.focus();
+}
+function tryAdmin(){const p=$("#pass").value;if(p===ADMIN_PASS){adminRol="full";lsSet("azero_admin","1");lsSet("azero_rol","full");renderAdmin();}else if(p===ADMIN_PASS_LIMIT){adminRol="herr";lsSet("azero_admin","1");lsSet("azero_rol","herr");renderAdmin();}else{const e=$("#passErr");e.textContent="Contraseña incorrecta.";e.style.display="block";}}
+window.tryAdmin=tryAdmin;
+function adminLogout(){lsDel("azero_admin");lsDel("azero_rol");location.search="";}
+window.adminLogout=adminLogout;
+
+async function loadBase(){
+  const [v,c,o,g]=await Promise.all([
+    db.from("vehiculos").select("id,nombre,matricula,activo,en_uso,conductor_actual_id").eq("activo",true).order("nombre"),
+    db.from("conductores").select("id,nombre").order("nombre"),
+    db.from("obras").select("id,codigo,nombre,lat,lng,radio_m").eq("activa",true).order("codigo"),
+    db.from("geocercas").select("nombre,lat,lng,radio_m").eq("activa",true)
+  ]);
+  if(v.error)throw v.error; if(c.error)throw c.error;
+  vehiculos=v.data;
+  condMap={};c.data.forEach(x=>condMap[x.id]=x.nombre);
+  vehMap={};vehiculos.forEach(x=>vehMap[x.id]=x);
+  obras=o.error?[]:o.data;
+  zonas=[];
+  if(!g.error)g.data.forEach(z=>zonas.push({nombre:z.nombre,lat:z.lat,lng:z.lng,radio_m:z.radio_m||150}));
+  obras.forEach(o=>{if(o.lat!=null&&o.lng!=null)zonas.push({nombre:o.codigo+" · "+o.nombre,lat:o.lat,lng:o.lng,radio_m:o.radio_m||150});});
+}
+
+/* PERSONAL */
+function startPersonal(){
+  $("#who").innerHTML=`<b>${esc(worker.nombre)}</b><span>Tu acceso personal</span>`;
+  $("#tabs").innerHTML=`<button data-t="fic" onclick="pGo('fic')">Fichaje</button><button data-t="veh" onclick="pGo('veh')">Vehíc.</button>${worker.rol_herr?`<button data-t="herr" onclick="pGo('herr')">Herram.</button>`:""}<button data-t="epi" onclick="pGo('epi')">EPIs</button>`;
+  pGo("fic");
+}
+function pGo(t){[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")pVeh();if(t==="fic")pFic();if(t==="herr"&&worker.rol_herr)pHerr();if(t==="epi")pEpi();refreshBadges();}
+window.pGo=pGo;
+
+let vSub="coger";
+async function pVeh(){
+  vSub=window._vehGoUso?"uso":"coger";window._vehGoUso=false;
+  $("#app").innerHTML=`<div class="card"><div class="subtabs"><button id="sc" class="${vSub==='coger'?'active':''}" onclick="vSet('coger')">Coger</button><button id="su" class="${vSub==='uso'?'active':''}" onclick="vSet('uso')">En uso</button></div><div id="vbody"><p class="empty">Cargando...</p></div><div id="vOk" class="ok"></div><div id="vErr" class="error"></div></div>`;
+  try{await loadBase();vSet(vSub);}catch(e){msg("#vErr","No se han podido cargar los datos: "+e.message,true);}
+}
+function vSet(s){vSub=s;$("#sc").classList.toggle("active",s==="coger");$("#su").classList.toggle("active",s==="uso");s==="coger"?vCoger():vUso();}
+window.vSet=vSet;
+function vCoger(){
+  const libres=vehiculos.filter(x=>!x.en_uso);
+  const mio=vehiculos.find(x=>x.en_uso&&x.conductor_actual_id===worker.id);
+  if(mio){$("#vbody").innerHTML=`<p class="hint">Ya llevas <b>${esc(up(mio.nombre))} (${esc(up(mio.matricula))})</b>. Devuélvelo antes de coger otro.</p><button class="primary" onclick="devolver(${mio.id},this)">DEVOLVER ${esc(up(mio.matricula))}</button>`;return;}
+  $("#vbody").innerHTML=`<label>Elige el vehículo (se coge al seleccionarlo)</label><select id="veh" onchange="if(this.value)coger()"><option value="">SELECCIONA VEHÍCULO</option>${libres.map(x=>`<option value="${x.id}">${esc(up(x.nombre))} — ${esc(up(x.matricula))}</option>`).join("")}</select><p class="hint" style="margin-top:10px">Al elegir la matrícula queda registrado a tu nombre (${esc(worker.nombre)}) con la fecha y hora. Si te equivocas, devuélvelo en "En uso".</p>`;
+}
+async function coger(){
+  const vid=+$("#veh").value;if(!vid){msg("#vErr","Selecciona un vehículo.",true);return;}
+  const yaTengo=vehiculos.find(x=>x.en_uso&&x.conductor_actual_id===worker.id);
+  if(yaTengo){return msg("#vErr","Ya tienes un vehículo en uso ("+up(yaTengo.nombre)+"). Devuélvelo antes de coger otro.",true);}
+  const b=event.target;b.disabled=true;
+  const chk=await db.from("vehiculos").select("en_uso,conductor_actual_id").eq("id",vid).single();
+  if(!chk.error&&chk.data&&chk.data.en_uso){b.disabled=false;await loadBase();vSet("coger");return msg("#vErr","Ese vehículo ya lo ha cogido otra persona. Actualiza la lista.",true);}
+  const r1=await db.from("registros").insert({conductor_id:worker.id,vehiculo_id:vid});
+  if(r1.error){b.disabled=false;return msg("#vErr",r1.error.message,true);}
+  const r2=await db.from("vehiculos").update({en_uso:true,conductor_actual_id:worker.id}).eq("id",vid);
+  b.disabled=false;if(r2.error)return msg("#vErr",r2.error.message,true);
+  msg("#vOk","✅ "+up(vehMap[vid].nombre)+" cogido y registrado.");await loadBase();vSet("coger");
+}
+window.coger=coger;
+async function vUso(){
+  const enUso=vehiculos.filter(x=>x.en_uso&&x.conductor_actual_id===worker.id);
+  const reg=await db.from("registros").select("vehiculo_id,created_at").is("fecha_devolucion",null).order("created_at",{ascending:false});
+  const desde={};if(!reg.error)reg.data.forEach(r=>{if(!(r.vehiculo_id in desde))desde[r.vehiculo_id]=r.created_at;});
+  if(!enUso.length){$("#vbody").innerHTML='<p class="empty">No llevas ningún vehículo ahora mismo.</p>';return;}
+  $("#vbody").innerHTML=enUso.map(v=>`<div class="row"><div class="flex"><div><div class="t">${esc(up(v.nombre))} <span class="badge b-veh">${esc(up(v.matricula))}</span></div><div class="m">Lo llevas tú${desde[v.id]?" · desde "+fmt(desde[v.id]):""}</div></div><button class="rowbtn grn" onclick="devolver(${v.id},this)">Devolver</button></div></div>`).join("");
+}
+async function devolver(vid,btn){
+  if(btn)btn.disabled=true;
+  const chk=await db.from("vehiculos").select("en_uso,conductor_actual_id").eq("id",vid).single();
+  if(chk.error||!chk.data||!chk.data.en_uso||chk.data.conductor_actual_id!==worker.id){if(btn)btn.disabled=false;await loadBase();if($("#vbody"))vSet("uso");await refreshBadges();return msg("#vErr","Ese vehículo no está a tu nombre.",true);}
+  const r1=await db.from("registros").update({fecha_devolucion:new Date().toISOString()}).eq("vehiculo_id",vid).eq("conductor_id",worker.id).is("fecha_devolucion",null);
+  if(r1.error){if(btn)btn.disabled=false;return msg("#vErr",r1.error.message,true);}
+  const r2=await db.from("vehiculos").update({en_uso:false,conductor_actual_id:null}).eq("id",vid).eq("conductor_actual_id",worker.id);
+  if(r2.error){if(btn)btn.disabled=false;return msg("#vErr",r2.error.message,true);}
+  const nom=(vehMap[vid]?up(vehMap[vid].nombre):"Vehículo");
+  await loadBase();if($("#vbody"))vSet("uso");msg("#vOk","✅ "+nom+" devuelto.");await refreshBadges();return true;
+}
+window.devolver=devolver;
+
+/* FICHAJE */
+function pFic(){
+  $("#app").innerHTML=`<div class="card"><h2>Fichaje</h2><p class="hint">${esc(worker.nombre)} — pulsa entrada o salida. Al fichar se usa tu ubicación para detectar Taller u obra.</p><div class="btnrow"><button class="b-entrada" onclick="fichar('entrada')">ENTRADA</button><button class="b-salida" onclick="fichar('salida')">SALIDA</button></div><div id="gps" class="gps" style="display:none"></div><div id="lastFic" class="hint" style="margin-top:8px"></div><div id="fOk" class="ok"></div><div id="fErr" class="error"></div></div><div class="card"><h2>Ubicación</h2><p class="hint">Para que el fichaje registre Taller u obra, pulsa el botón y elige <b>Permitir</b>. En iPhone, para que no vuelva a preguntar: <b>Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari → Mientras se usa la app</b> (con "Ubicación exacta" activada) y <b>Ajustes → Apps → Safari → Ubicación → Permitir</b>.</p><button class="rowbtn blue" id="ubicBtn" onclick="activarUbic()">📍 Activar ubicación</button><div id="ubicMsg" class="hint" style="margin-top:8px"></div></div><div class="card"><h2>Avisos de fichaje</h2><p class="hint">Recibe un aviso en este móvil a las 07:00 (fichar entrada) y a las 17:00 (fichar salida), de lunes a viernes. En iPhone, añade antes la app a la pantalla de inicio.</p><button class="rowbtn blue" id="avisoBtn" onclick="activarAvisos()">🔔 Activar avisos en este móvil</button><div id="avisoMsg" class="hint" style="margin-top:8px"></div></div><div class="card"><h2>Vacaciones</h2><div id="vacSummary" class="hint">Cargando…</div><div id="vacForm"></div><button class="rowbtn blue" id="vacBtn" onclick="openVacForm()">Solicitar días</button><div id="vacMine" style="margin-top:6px"></div><div id="vacOk" class="ok"></div><div id="vacErr" class="error"></div></div><div class="card"><button class="rowbtn" id="misFicBtn" style="width:100%" onclick="toggleMisFic()">📋 Ver mis fichajes</button><div id="misFic" style="display:none;margin-top:10px"><p class="empty">Cargando…</p></div></div>`;
+  if(!zonas.length)loadBase().catch(()=>{});
+  loadMisFichajes();loadVac();updateAvisoUI();updateUbicUI();
+}
+async function activarAvisos(){
+  const m=$("#avisoMsg");
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)){if(m)m.textContent="Este móvil o navegador no admite avisos. En iPhone, añade la app a la pantalla de inicio y vuelve a intentarlo.";return;}
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){if(m)m.textContent="No se han permitido las notificaciones. Actívalas en los ajustes del navegador y reintenta.";return;}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(VAPID_PUBLIC)});
+    const j=sub.toJSON();
+    const r=await db.from("push_subs").upsert({trabajador_id:worker.id,endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"endpoint"});
+    if(r.error){if(m)m.textContent="No se ha podido guardar la suscripción: "+r.error.message;return;}
+    if(m)m.innerHTML='<b style="color:var(--green)">✅ Avisos activados en este móvil.</b>';
+    const b=$("#avisoBtn");if(b)b.textContent="🔔 Avisos activados";
+  }catch(e){if(m)m.textContent="No se han podido activar los avisos: "+e.message;}
+}
+window.activarAvisos=activarAvisos;
+async function updateAvisoUI(){
+  try{
+    if(!("serviceWorker" in navigator))return;
+    const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.pushManager)return;
+    const sub=await reg.pushManager.getSubscription();
+    if(sub){const b=$("#avisoBtn");if(b)b.textContent="🔔 Avisos activados";const m=$("#avisoMsg");if(m)m.innerHTML='<b style="color:var(--green)">✅ Avisos activados en este móvil.</b>';}
+  }catch(e){}
+}
+window.updateAvisoUI=updateAvisoUI;
+async function fichar(tipo){
+  const g=$("#gps");g.style.display="block";g.textContent="📍 Obteniendo ubicación…";
+  disableFic(true);
+  if(!zonas.length){try{await loadBase();}catch(e){}}
+  const pos=await getPos();
+  let lugar=null;
+  if(pos)lugar=resolverZona(pos.lat,pos.lng);
+  g.textContent=pos?(lugar?("📍 "+lugar):("📍 Ubicación registrada (±"+pos.precision_m+" m)")):("📍 Sin ubicación"+(geoErr?" ("+geoErr+")":"")+" — se ficha igualmente");
+  const rec={trabajador_id:worker.id,tipo};
+  if(pos){rec.lat=pos.lat;rec.lng=pos.lng;rec.precision_m=pos.precision_m;}
+  if(lugar)rec.lugar=lugar;
+  const {error}=await db.from("fichajes").insert(rec);
+  disableFic(false);
+  if(error)return msg("#fErr",error.message,true);
+  msg("#fOk","✅ "+(tipo==="entrada"?"Entrada":"Salida")+" registrada"+(lugar?" en "+lugar:""));
+  loadMisFichajes();
+}
+window.fichar=fichar;
+function disableFic(v){const a=document.querySelector(".b-entrada"),b=document.querySelector(".b-salida");if(a)a.disabled=v;if(b)b.disabled=v;}
+function fLugar(f){return f.lugar?('🏭 '+esc(f.lugar)):(f.lat?('📍 '+f.lat.toFixed(5)+', '+f.lng.toFixed(5)+' · <a class="maps" target="_blank" href="https://maps.google.com/?q='+f.lat+','+f.lng+'">ver mapa</a>'):'Sin ubicación');}
+function toggleMisFic(){const d=$("#misFic"),b=$("#misFicBtn");if(!d)return;const show=d.style.display==="none";d.style.display=show?"block":"none";if(b)b.textContent=show?"Ocultar mis fichajes":"📋 Ver mis fichajes";}
+window.toggleMisFic=toggleMisFic;
+async function loadMisFichajes(){
+  const {data,error}=await db.from("fichajes").select("tipo,lat,lng,precision_m,lugar,created_at").eq("trabajador_id",worker.id).order("created_at",{ascending:false}).limit(30);
+  if(error){$("#misFic").innerHTML='<p class="empty">'+esc(error.message)+'</p>';return;}
+  const lf=$("#lastFic");if(lf)lf.innerHTML=data.length?("Último fichaje: <b>"+(data[0].tipo==="entrada"?"Entrada":"Salida")+"</b> · "+fmt(data[0].created_at)):"";
+  if(!data.length){$("#misFic").innerHTML='<p class="empty">Aún no tienes fichajes.</p>';return;}
+  $("#misFic").innerHTML=data.map(f=>`<div class="row"><div class="t">${f.tipo==="entrada"?'Entrada <span class="badge b-in">IN</span>':'Salida <span class="badge b-out">OUT</span>'}</div><div class="m">${fLugar(f)}</div><div class="d">${fmt(f.created_at)}</div></div>`).join("");
+}
+
+/* VACACIONES */
+const DIAS_VAC_ANIO=30;
+let vacMine=[];
+function fmtD(d){if(!d)return "";const x=new Date(String(d).slice(0,10)+"T00:00:00");return x.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"});}
+function diasNaturales(ini,fin){const a=new Date(ini+"T00:00:00"),b=new Date(fin+"T00:00:00");return Math.round((b-a)/86400000)+1;}
+function vacBadge(e){return e==="pendiente"?'<span class="badge b-use">Pendiente</span>':e==="aprobada"?'<span class="badge b-ok">Aprobada</span>':'<span class="badge b-rep">Rechazada</span>';}
+function vacAprobadas(list,tid){const y=new Date().getFullYear();return list.filter(v=>v.trabajador_id===tid&&v.estado==="aprobada"&&new Date(String(v.fecha_inicio).slice(0,10)+"T00:00:00").getFullYear()===y).reduce((s,v)=>s+(v.dias||0),0);}
+async function loadVac(){const {data,error}=await db.from("vacaciones").select("*").eq("trabajador_id",worker.id).order("fecha_inicio",{ascending:false});vacMine=error?[]:data;renderVac();}
+function renderVac(){
+  const y=new Date().getFullYear();
+  const aprob=vacAprobadas(vacMine,worker.id);
+  const pend=vacMine.filter(v=>v.estado==="pendiente").reduce((s,v)=>s+(v.dias||0),0);
+  const disp=DIAS_VAC_ANIO-aprob;
+  const s=$("#vacSummary");if(s)s.innerHTML=`Te quedan <b style="color:var(--green)">${disp}</b> de ${DIAS_VAC_ANIO} días naturales (${y}).${pend?` <b style="color:var(--amber)">${pend} pendiente${pend>1?"s":""} de aprobar.</b>`:""}`;
+  const m=$("#vacMine");if(m)m.innerHTML=vacMine.length?vacMine.map(v=>`<div class="row"><div class="t">${fmtD(v.fecha_inicio)} → ${fmtD(v.fecha_fin)} ${vacBadge(v.estado)}</div><div class="m">${v.dias} día${v.dias>1?"s":""} naturales${v.nota?" · "+esc(v.nota):""}</div></div>`).join(""):'<p class="empty">Aún no has solicitado vacaciones.</p>';
+}
+function openVacForm(){const f=$("#vacForm"),b=$("#vacBtn");if(b)b.style.display="none";if(f)f.innerHTML=`<label>Desde</label><input type="date" id="vIni"><label>Hasta</label><input type="date" id="vFin"><input id="vNota" placeholder="Motivo (opcional)" style="margin-top:10px"><div style="display:flex;gap:8px;margin-top:10px"><button class="rowbtn" style="flex:1" onclick="closeVacForm()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="pedirVac()">Enviar solicitud</button></div>`;}
+window.openVacForm=openVacForm;
+function closeVacForm(){const f=$("#vacForm");if(f)f.innerHTML="";const b=$("#vacBtn");if(b)b.style.display="";}
+window.closeVacForm=closeVacForm;
+async function pedirVac(){
+  const ini=$("#vIni")?.value, fin=$("#vFin")?.value;
+  if(!ini||!fin)return msg("#vacErr","Elige las fechas de inicio y fin.",true);
+  if(fin<ini)return msg("#vacErr","La fecha de fin no puede ser anterior al inicio.",true);
+  const dias=diasNaturales(ini,fin);
+  const disp=DIAS_VAC_ANIO-vacAprobadas(vacMine,worker.id);
+  if(dias>disp)return msg("#vacErr","No te quedan tantos días: pides "+dias+" y te quedan "+disp+".",true);
+  const nota=($("#vNota")?.value||"").trim();
+  const r=await db.from("vacaciones").insert({trabajador_id:worker.id,fecha_inicio:ini,fecha_fin:fin,dias,estado:"pendiente",nota:nota||null});
+  if(r.error)return msg("#vacErr",r.error.message,true);
+  closeVacForm();msg("#vacOk","✅ Solicitud enviada ("+dias+" días). Pendiente de aprobación.");await loadVac();
+}
+window.pedirVac=pedirVac;
+
+/* HERRAMIENTAS (personal) */
+let herrList=[], hSub="almacen", repairId=null, hDetail=null, hFam=null, hReqTipo=null, misSol=[];
+function esGestor(){return !!(worker&&(worker.puede_herr||worker.rol_herr==="valida"||worker.rol_herr==="prepara"));}
+function esValidador(){return !!(worker&&worker.rol_herr==="valida");}
+function obraOpts(){return obras.map(o=>{const t=esc(o.codigo+" · "+o.nombre);return `<option value="${t}">${t}</option>`;}).join("");}
+function familiaDe(h){if(h.categoria&&String(h.categoria).trim())return String(h.categoria).trim();const n=up(h.nombre||"");if(n.startsWith("TALADRO"))return "Taladros";if(n.startsWith("RADIAL"))return "Radiales";if(n.startsWith("ALARGO"))return "Alargos";if(n.startsWith("GRUPO SOLDAR"))return "Grupos de soldar";if(n.includes("SOPLETE"))return "Soplete";if(n.startsWith("MÁQUINA APRETAR")||n.startsWith("MAQUINA APRETAR"))return "Máquinas de apretar";if(n.startsWith("PISTOLA"))return "Pistolas de químico";if(n.startsWith("BATERÍA")||n.startsWith("BATERIA"))return "Baterías";if(n.startsWith("CARGADOR"))return "Cargadores";if(n.startsWith("CAJÓN")||n.startsWith("CAJON"))return "Cajones";return "Otros";}
+async function pHerr(){
+  await loadBase().catch(()=>{});
+  const g=esGestor();
+  const subtabs=g
+   ?`<button id="ha" onclick="hSet('almacen')">Almacén</button><button id="ho" onclick="hSet('obra')">En obra</button><button id="hr" onclick="hSet('reparacion')">Reparación</button><button id="hsol" onclick="hSet('solicitudes')">Solicitudes</button>`
+   :`<button id="ha" onclick="hSet('almacen')">Inventario</button><button id="hms" onclick="hSet('missol')">Mis solicitudes</button>`;
+  const obraSel=g?`<div id="hobrawrap" style="display:none"><label>⚠ Obra obligatoria — elígela antes de coger</label><select id="obra"><option value="">— Selecciona obra —</option><option value="Taller">Taller</option>${obraOpts()}</select></div>`:"";
+  $("#app").innerHTML=`<div class="card"><h2>Herramientas</h2><div class="subtabs">${subtabs}</div>${obraSel}<input id="hfil" style="margin-top:10px" placeholder="Buscar por nombre, código, marca o nº serie…" oninput="renderHerr()"><div id="hbody"><p class="empty">Cargando…</p></div><div id="hOk" class="ok"></div><div id="hErr" class="error"></div></div>`;
+  await refreshHerr();hSet(g&&(window._hsol||[]).some(s=>s.estado===(esValidador()?"pendiente":"validada"))?"solicitudes":"almacen");
+}
+function hSet(s){hSub=s;repairId=null;hObra=null;moveId=null;hDetail=null;hFam=null;hReqTipo=null;const map={almacen:"ha",obra:"ho",reparacion:"hr",solicitudes:"hsol",missol:"hms"};["ha","ho","hr","hsol","hms"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===map[s]);});renderHerr();}
+window.hSet=hSet;
+function setRepair(id){repairId=id;renderHerr();}
+window.setRepair=setRepair;
+function openFam(enc){hFam=decodeURIComponent(enc);hDetail=null;repairId=null;renderHerr();}
+window.openFam=openFam;
+function openTipo(enc){hDetail=decodeURIComponent(enc);repairId=null;renderHerr();}
+window.openTipo=openTipo;
+function backToFam(){hFam=null;hDetail=null;repairId=null;renderHerr();}
+window.backToFam=backToFam;
+function backToTipos(){hDetail=null;repairId=null;renderHerr();}
+window.backToTipos=backToTipos;
+function backBar(label,fn){return `<button class="backbar" onclick="${fn}"><span class="ar">‹</span> ${esc(up(label))}</button>`;}
+function unitRow(h){let a="";if(repairId===h.id){a=repairForm(h.id);}else if(h.estado==="disponible"){a=`<div style="display:flex;gap:8px"><button class="rowbtn blue" style="flex:1" onclick="cogerHerr(${h.id})">Coger</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`;}else if(h.estado==="en_uso"){const mine=h.responsable_id===worker.id?" (tú)":"";a=`<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${mine}${h.obra_actual?" · "+esc(h.obra_actual):""}</div>${moveId===h.id?moveForm(h.id):`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="devolverHerr(${h.id})">Devolver</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`}`;}else if(h.estado==="reparacion"){a=`<div class="d">🔧 En reparación${h.nota_reparacion?" — "+esc(h.nota_reparacion):""}</div>`;}else{a='<div class="d">Dada de baja</div>';}return `<div class="row"><div class="t">${esc(up(h.codigo||h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.nombre)}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}${a}</div>`;}
+async function refreshHerr(){const {data,error}=await db.from("herramientas").select("*").order("nombre");if(error){$("#hbody").innerHTML='<p class="empty">'+esc(error.message)+'</p>';return;}herrList=data.filter(h=>h.estado!=="devuelto_prov");if(esGestor())await cargarMat();
+  try{
+    if(esGestor()){const s=await db.from("herramienta_solicitudes").select("*").order("created_at",{ascending:false}).limit(200);window._hsol=s.error?[]:s.data;}
+    else{const s=await db.from("herramienta_solicitudes").select("*").eq("trabajador_id",worker.id).order("created_at",{ascending:false}).limit(100);misSol=s.error?[]:s.data;}
+  }catch(e){}
+  renderHerr();}
+function estBadge(e){return e==="disponible"?'<span class="badge b-ok">Disponible</span>':e==="en_uso"?'<span class="badge b-use">En uso</span>':e==="reparacion"?'<span class="badge b-rep">Reparación</span>':e==="devuelto_prov"?'<span class="badge b-alq">Devuelta a proveedor</span>':'<span class="badge b-rep">Baja</span>';}
+function hMeta(h){return `<div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}${h.categoria?" · "+esc(h.categoria):""}</div>`+herrInfo(h);}
+function repairForm(id){return `<div style="margin-top:9px"><input id="rep${id}" placeholder="Motivo del fallo (obligatorio, ej. no arranca)" style="font-size:14px;padding:11px"><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setRepair(null)">Cancelar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="reportAveria(${id})">Enviar a reparación</button></div></div>`;}
+function unitRowView(h){
+  let a="";
+  if(repairId===h.id){a=repairForm(h.id);}
+  else if(h.estado==="disponible"){a=`<button class="rowbtn" onclick="setRepair(${h.id})">Avería</button>`;}
+  else if(h.estado==="en_uso"){a=`<div class="d">En obra: ${esc(h.obra_actual||"—")}</div><button class="rowbtn" onclick="setRepair(${h.id})">Avería</button>`;}
+  else if(h.estado==="reparacion"){a='<div class="d">🔧 En reparación</div>';}
+  else{a='<div class="d">Dada de baja</div>';}
+  return `<div class="row"><div class="t">${esc(up(h.codigo||h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.nombre)}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}${a}</div>`;
+}
+function openSolicitar(enc){hReqTipo=decodeURIComponent(enc);renderHerr();}
+window.openSolicitar=openSolicitar;
+function cancelSolicitar(){hReqTipo=null;renderHerr();}
+window.cancelSolicitar=cancelSolicitar;
+function solicitarForm(tipo){return `<div class="row" style="background:#faf1e8;border-radius:8px;padding:12px;margin-bottom:10px"><div class="t">Solicitar: ${esc(up(tipo))}</div><label style="margin-top:6px">Obra de destino</label><select id="solObra"><option value="">— Selecciona obra —</option><option value="Taller">Taller</option>${obraOpts()}</select><input id="solNota" placeholder="Nota (opcional)" style="margin-top:8px"><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="cancelSolicitar()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="enviarSolicitud('${encodeURIComponent(tipo)}')">Enviar solicitud</button></div></div>`;}
+async function enviarSolicitud(enc){
+  const tipo=decodeURIComponent(enc);
+  const obra=($("#solObra")?.value||"").trim();
+  if(!obra){flashInput("solObra");return msg("#hErr","Elige la obra de destino.",true);}
+  const nota=($("#solNota")?.value||"").trim();
+  const fam=(herrList.find(h=>h.nombre===tipo)||{}).categoria||familiaDe({nombre:tipo});
+  const r=await db.from("herramienta_solicitudes").insert({tipo_nombre:tipo,familia:fam,obra,trabajador_id:worker.id,estado:"pendiente",nota:nota||null});
+  if(r.error)return msg("#hErr",r.error.message,true);
+  hReqTipo=null;msg("#hOk","✅ Solicitud enviada para "+obra+". Rafael Ruiz la validará y se preparará el envío.");await refreshHerr();
+}
+window.enviarSolicitud=enviarSolicitud;
+function solEstado(e){return e==="pendiente"?'<span class="badge b-use">Pendiente de validar</span>':e==="validada"?'<span class="badge b-alq">Validada · en preparación</span>':e==="asignada"?'<span class="badge b-ok">Enviada a obra</span>':'<span class="badge b-rep">Rechazada</span>';}
+function renderMisSol(body){
+  if(!misSol.length){body.innerHTML='<p class="empty">No has solicitado herramientas todavía.</p>';return;}
+  body.innerHTML=misSol.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div><div class="m">Obra: ${esc(s.obra||"—")}${s.nota?" · "+esc(s.nota):""}</div><div class="d">${fmt(s.created_at)}</div></div>`).join("");
+}
+function renderGestSol(body){
+  const sol=window._hsol||[];const val=esValidador();
+  const pend=sol.filter(s=>s.estado==="pendiente"),vald=sol.filter(s=>s.estado==="validada");
+  const resto=sol.filter(s=>s.estado!=="pendiente"&&s.estado!=="validada").slice(0,30);
+  const info=s=>`<div class="m">Obra: ${esc(s.obra||"—")} · Pide: ${esc(condMap[s.trabajador_id]||"—")}${s.nota?" · "+esc(s.nota):""}</div>`;
+  const disp=s=>herrList.filter(h=>h.nombre===s.tipo_nombre&&h.estado==="disponible").length;
+  const bPend=pend.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Disponibles: ${disp(s)} · ${fmt(s.created_at)}</div>${val?`<div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="validarSol(${s.id})">✔ Validar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarSol(${s.id})">Rechazar</button></div>`:'<div class="d">Esperando validación de Rafael Ruiz / Admin.</div>'}</div>`).join("");
+  const bVal=vald.map(s=>{const a=disp(s);return `<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Validada ${fmt(s.validada_at)}${s.validada_por?" por "+esc(s.validada_por):""} · Disponibles: ${a}</div><button class="rowbtn grn" style="width:100%" ${a?"":"disabled"} onclick="asignarSol(${s.id})">📦 Preparada y enviada a obra</button></div>`;}).join("");
+  let html="";
+  if(val){html+=`<p class="count">Pendientes de validar (${pend.length})</p>`+(bPend||'<p class="empty">No hay solicitudes por validar.</p>')+`<p class="count">Validadas · por preparar (${vald.length})</p>`+(bVal||'<p class="empty">Nada por preparar.</p>');}
+  else{html+=`<p class="count">Validadas · por preparar y enviar (${vald.length})</p>`+(bVal||'<p class="empty">Nada por preparar ahora mismo.</p>');if(pend.length)html+=`<p class="count">Pendientes de validar (${pend.length})</p>`+bPend;}
+  if(resto.length){html+=`<p class="count">Histórico</p>`+resto.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div><div class="m">Obra: ${esc(s.obra||"—")} · ${esc(condMap[s.trabajador_id]||"—")}</div></div>`).join("");}
+  body.innerHTML=html;
+}
+async function validarSol(id){const r=await db.from("herramienta_solicitudes").update({estado:"validada",validada_at:new Date().toISOString(),validada_por:worker?worker.nombre:"Admin"}).eq("id",id);if(r.error)return msg(worker?"#hErr":"#hErr",r.error.message,true);msg("#hOk","✔ Validada. Avisados los encargados de preparar el envío.");if(worker)await refreshHerr();else{await loadASol();rInv();}}
+window.validarSol=validarSol;
+async function asignarSol(id){
+  const sol=(window._hsol||[]).find(x=>x.id===id);if(!sol)return;
+  const unit=herrList.find(h=>h.nombre===sol.tipo_nombre&&h.estado==="disponible");
+  if(!unit)return msg("#hErr","No hay unidades disponibles de "+sol.tipo_nombre+".",true);
+  const r1=await db.from("herramientas").update({estado:"en_uso",obra_actual:sol.obra,responsable_id:sol.trabajador_id}).eq("id",unit.id);
+  if(r1.error)return msg("#hErr",r1.error.message,true);
+  await db.from("herramientas_mov").insert({herramienta_id:unit.id,trabajador_id:sol.trabajador_id,tipo:"coger",obra:sol.obra});
+  await db.from("herramienta_solicitudes").update({estado:"asignada",resuelta_at:new Date().toISOString(),herramienta_id:unit.id}).eq("id",id);
+  msg("#hOk","✅ Asignada a "+sol.obra+".");await refreshHerr();
+}
+window.asignarSol=asignarSol;
+async function rechazarSol(id){const r=await db.from("herramienta_solicitudes").update({estado:"rechazada",resuelta_at:new Date().toISOString()}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);msg("#hOk","Solicitud rechazada.");await refreshHerr();}
+window.rechazarSol=rechazarSol;
+function renderHerr(){applyBadges();
+  const q=($("#hfil")?.value||"").toLowerCase();
+  const g=esGestor();
+  const obw=$("#hobrawrap");if(obw)obw.style.display=(g&&hSub==="almacen"&&(q||(hFam&&hDetail)))?"block":"none";
+  const match=h=>!q||((h.nombre+" "+(h.codigo||"")+" "+(h.marca||"")+" "+(h.categoria||"")+" "+(h.num_serie||"")).toLowerCase().includes(q));
+  const body=$("#hbody");if(!body)return;
+  if(hSub==="missol"){renderMisSol(body);return;}
+  if(hSub==="solicitudes"){renderGestSol(body);return;}
+  if(hSub==="almacen"){
+    const vis=herrList.filter(h=>h.estado!=="baja");
+    const disp=vis.filter(h=>h.estado==="disponible").filter(match);
+    if(q){
+      const res=vis.filter(match);
+      if(!res.length){body.innerHTML='<p class="empty">Sin resultados para esa búsqueda.</p>';return;}
+      body.innerHTML=`<p class="count">${res.length} resultado${res.length!==1?"s":""} · ${disp.length} disponible${disp.length!==1?"s":""}</p>`+res.sort((a,b)=>(a.estado==="disponible"?0:1)-(b.estado==="disponible"?0:1)||(a.codigo||"").localeCompare(b.codigo||"")).map(g?unitRow:unitRowView).join("");
+    }else if(!hFam){
+      const fam={},famT={};vis.forEach(h=>{const f=familiaDe(h);famT[f]=(famT[f]||0)+1;if(h.estado==="disponible")fam[f]=(fam[f]||0)+1;});
+      const fams=Object.keys(famT).sort();
+      if(!fams.length){body.innerHTML='<p class="empty">No hay herramientas en el inventario.</p>';return;}
+      body.innerHTML=`<p class="count">${fams.length} familias · ${disp.length} disponibles</p><div class="tilegrid">`+fams.map(f=>`<button class="tile" style="${fam[f]?"":"opacity:.6"}" onclick="openFam('${encodeURIComponent(f)}')"><div class="tn">${esc(up(f))}</div><div class="tc">${fam[f]||0} disp.${famT[f]>(fam[f]||0)?" / "+famT[f]:""}</div></button>`).join("")+`</div>`;
+    }else if(!hDetail){
+      const enFam=vis.filter(h=>familiaDe(h)===hFam);
+      const tot={},av={};enFam.forEach(h=>{tot[h.nombre]=(tot[h.nombre]||0)+1;if(h.estado==="disponible")av[h.nombre]=(av[h.nombre]||0)+1;});
+      const tipos=Object.keys(tot).sort();const nDisp=enFam.filter(h=>h.estado==="disponible").length;
+      if(!tipos.length){body.innerHTML=backBar("Volver a familias","backToFam()")+'<p class="empty">No hay herramientas en esta familia.</p>';return;}
+      body.innerHTML=backBar("Volver a familias","backToFam()")+`<div class="crumb">${esc(up(hFam))} · ${nDisp} disponibles de ${enFam.length}</div><div class="tilegrid">`+tipos.map(n=>`<button class="tile" style="${av[n]?"":"opacity:.6"}" onclick="openTipo('${encodeURIComponent(n)}')"><div class="tn">${esc(up(n))}</div><div class="tc">${av[n]||0} disp.${tot[n]>(av[n]||0)?" / "+tot[n]:""}</div></button>`).join("")+`</div>`;
+    }else{
+      const units=herrList.filter(h=>h.nombre===hDetail&&h.estado!=="baja").sort((a,b)=>(a.estado==="disponible"?0:1)-(b.estado==="disponible"?0:1)||(a.codigo||"").localeCompare(b.codigo||""));
+      const dispN=units.filter(h=>h.estado==="disponible").length;
+      let head=backBar("Volver a "+hFam,"backToTipos()")+`<div class="crumb">${esc(up(hDetail))} · ${dispN} disponible${dispN!==1?"s":""} de ${units.length}</div>`;
+      if(!g){head+=(hReqTipo===hDetail?solicitarForm(hDetail):`<button class="rowbtn blue" style="width:100%;margin-bottom:8px" onclick="openSolicitar('${encodeURIComponent(hDetail)}')">Solicitar para una obra</button>`)+units.map(unitRowView).join("");}
+      else{head+=units.map(unitRow).join("");}
+      body.innerHTML=head;
+    }
+  }else if(hSub==="obra"){
+    const list=herrList.filter(h=>h.estado==="en_uso").filter(match);
+    const g=agruparObra(list);
+    const fila=h=>{const mine=h.responsable_id===worker.id?" (tú)":"";return `<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div>${hMeta(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${mine}${q?" · "+esc(h.obra_actual||""):""}</div>${repairId===h.id?repairForm(h.id):moveId===h.id?moveForm(h.id):`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="devolverHerr(${h.id})">Devolver</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`}</div>`;};
+    if(q){body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+list.map(fila).join("");}
+    else if(!hObra){body.innerHTML=obraTiles(g);}
+    else{const l=g[hObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(hObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(hObra);}
+  }else{
+    const list=herrList.filter(h=>h.estado==="reparacion").filter(match);
+    body.innerHTML=list.length?(`<p class="count">${list.length} en reparación</p>`+list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div>${hMeta(h)}${h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:""}<div class="d">Reportada por: ${esc(condMap[h.responsable_id]||"—")}</div></div>`).join("")):'<p class="empty">No hay herramientas en reparación.</p>';
+  }
+}
+async function cogerHerr(id){const obra=($("#obra")?.value||"").trim();if(!obra){flashInput("obra");return msg("#hErr","Selecciona una obra (o Taller) antes de coger la herramienta.",true);}const r1=await db.from("herramientas").update({estado:"en_uso",responsable_id:worker.id,obra_actual:obra}).eq("id",id);if(r1.error)return msg("#hErr",r1.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,trabajador_id:worker.id,tipo:"coger",obra});const os=$("#obra");if(os)os.value="";msg("#hOk","✅ Herramienta cogida para "+obra+".");await refreshHerr();}
+window.cogerHerr=cogerHerr;
+/* Nº SERIE Y FOTO DE HERRAMIENTAS */
+function herrInfo(h){
+  const priv=!worker||esGestor();
+  const foto=h.foto_url?`<img class="hthumb" src="${esc(h.foto_url)}" alt="foto" loading="lazy" onclick="verFoto(this.src)">`:"";
+  const sn=priv?(h.num_serie?`<span class="sn">Nº SERIE ${esc(h.num_serie)}</span>`:`<span class="sn none">Sin nº de serie</span>`):"";
+  const btn=priv?`<button class="rowbtn" style="margin-top:4px;padding:7px 10px" onclick="pedirFoto(${h.id})">📷 ${h.foto_url?"Cambiar foto":"Subir foto"}</button>`:"";
+  const alq=priv&&h.alquilada&&h.estado!=="devuelto_prov"?alqBadge(h):"";
+  if(!foto&&!sn&&!btn&&!alq)return "";
+  return `<div class="hinfo">${foto}<div class="hinfo-r">${alq}${sn}${btn}</div></div>`;
+}
+function verFoto(u){const d=document.createElement("div");d.id="fotoView";d.innerHTML=`<img src="${esc(u)}" alt="foto">`;d.onclick=()=>d.remove();document.body.appendChild(d);}
+window.verFoto=verFoto;
+function pedirFoto(id,tabla){window.__fotoCtx={id,tabla:tabla||"herramientas"};cerrarFotoPick();const d=document.createElement("div");d.id="fotoPick";d.innerHTML=`<div class="fpbox"><div class="t" style="margin-bottom:6px">Añadir foto</div><button class="rowbtn blue" onclick="abrirFoto(true)">📷 Hacer foto con la cámara</button><button class="rowbtn" onclick="abrirFoto(false)">🖼 Elegir de la galería</button><button class="rowbtn" onclick="cerrarFotoPick()">Cancelar</button></div>`;d.onclick=e=>{if(e.target===d)cerrarFotoPick();};document.body.appendChild(d);}
+window.pedirFoto=pedirFoto;
+function cerrarFotoPick(){const d=$("#fotoPick");if(d)d.remove();}
+window.cerrarFotoPick=cerrarFotoPick;
+function abrirFoto(cam){cerrarFotoPick();const i=document.createElement("input");i.type="file";i.accept="image/*";if(cam)i.setAttribute("capture","environment");i.style.display="none";i.onchange=()=>{subirFoto(i);setTimeout(()=>i.remove(),3000);};document.body.appendChild(i);i.click();}
+window.abrirFoto=abrirFoto;
+function cargarScript(src){return new Promise((ok,ko)=>{if([...document.scripts].some(x=>x.src===src))return ok();const s=document.createElement("script");s.src=src;s.onload=()=>ok();s.onerror=()=>ko(new Error("no se pudo cargar "+src));document.head.appendChild(s);});}
+function imgDeBlob(b){return new Promise((ok,ko)=>{const u=URL.createObjectURL(b);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("no decodifica"));};im.src=u;});}
+async function decodificarImg(file){
+  try{if(window.createImageBitmap)return await createImageBitmap(file,{imageOrientation:"from-image"});}catch(e){}
+  try{if(window.createImageBitmap)return await createImageBitmap(file);}catch(e){}
+  try{return await imgDeBlob(file);}catch(e){}
+  const n=(file.name||"").toLowerCase(),t=(file.type||"").toLowerCase();
+  if(t.includes("heic")||t.includes("heif")||/\.hei[cf]$/.test(n)||!t){
+    await cargarScript("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js");
+    const r=await heic2any({blob:file,toType:"image/jpeg",quality:0.85});return await imgDeBlob(Array.isArray(r)?r[0]:r);
+  }
+  throw new Error("formato de imagen no soportado ("+(t||n||"desconocido")+")");
+}
+async function reducirImg(file,max,q){const im=await decodificarImg(file);let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);if(im.close)try{im.close();}catch(e){}return await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error("no se pudo procesar la imagen")),"image/jpeg",q));}
+async function subirFoto(i){
+  const f=i.files&&i.files[0];const ctx=window.__fotoCtx||{};const id=+ctx.id,tabla=ctx.tabla||"herramientas";if(!f||!id)return;
+  const okSel=tabla==="epis"?"#eOk":"#hOk",errSel=tabla==="epis"?"#eErr":"#hErr";
+  const ok=$(okSel);if(ok){ok.textContent="📷 Subiendo foto…";ok.style.display="block";}
+  try{
+    let blob,ext="jpg",ct="image/jpeg";
+    try{blob=await reducirImg(f,1280,0.82);}catch(e){if(/^image\/(jpeg|png|webp)$/.test(f.type)&&f.size<5e6){blob=f;ct=f.type;ext=f.type.split("/")[1].replace("jpeg","jpg");}else throw e;}
+    const path=(tabla==="epis"?"e":"h")+id+"-"+Date.now()+"."+ext;
+    const up=await db.storage.from("herramientas").upload(path,blob,{contentType:ct,upsert:false});if(up.error)throw up.error;
+    const url=db.storage.from("herramientas").getPublicUrl(path).data.publicUrl;
+    const r=await db.from(tabla).update({foto_url:url}).eq("id",id);if(r.error)throw r.error;
+    msg(okSel,"✅ Foto guardada.");
+    if(tabla==="epis"){if(worker)await refreshEpi();else await refreshAEpi();}else if(worker)await refreshHerr();else await refreshInv();
+  }catch(e){msg(errSel,"No se pudo subir la foto: "+(e.message||e),true);}
+}
+function epiFotoBox(it,adm){const foto=it.foto_url?`<img class="hthumb" src="${esc(it.foto_url)}" alt="foto" loading="lazy" onclick="verFoto(this.src)">`:"";const btn=adm?`<button class="rowbtn" style="margin-top:4px;padding:7px 10px" onclick="pedirFoto(${it.id},'epis')">📷 ${it.foto_url?"Cambiar foto":"Subir foto"}</button>`:"";if(!foto&&!btn)return "";return `<div class="hinfo">${foto}<div class="hinfo-r">${btn}</div></div>`;}
+
+/* MAQUINARIA ALQUILADA */
+let alqEditId=null;
+function hoyISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function diasHasta(f){if(!f)return null;const a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(f+"T00:00:00")-a)/86400000);}
+function fCorta(f){return f?new Date(f+"T12:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";}
+function alqBadge(h){const d=diasHasta(h.alquiler_fin);const cls=d===null?"b-alq":d<0?"b-venc":d<=2?"b-use":"b-alq";return `<span class="badge ${cls}" style="margin-left:0">Alquilada${h.proveedor?" · "+esc(h.proveedor):""}${h.alquiler_fin?" · hasta "+fCorta(h.alquiler_fin):""}${d!==null&&d<0?" · VENCIDA":d!==null&&d<=2?" · vence pronto":""}</span>`;}
+function alqCampos(p,x,h){const i=(n,ph,v,t)=>`<input id="${p}${n}${x}" ${t?'type="'+t+'"':""} placeholder="${ph}" value="${esc(v==null?"":String(v))}" style="flex:1;min-width:130px;font-size:14px;padding:10px">`;
+  return `<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">${i("Prov","Proveedor (empresa de alquiler)",h.proveedor)}${i("Tel","Teléfono proveedor",h.proveedor_tel,"tel")}</div><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">${i("Ref","Nº contrato / albarán",h.contrato_ref)}${i("Pre","Precio por día (€)",h.precio_dia,"number")}</div><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><span class="d" style="width:100%">Desde · Hasta (fecha prevista de devolución)</span>${i("Ini","Inicio",h.alquiler_inicio||hoyISO(),"date")}${i("Fin","Fin previsto",h.alquiler_fin,"date")}</div>`;}
+function alqDatos(p,x){const c=$("#"+p+"Alq"+x);if(!c)return {};if(!c.checked)return {alquilada:false};const g=n=>($("#"+p+n+x)?.value||"").trim();const pr=g("Pre");return {alquilada:true,proveedor:g("Prov")||null,proveedor_tel:g("Tel")||null,contrato_ref:g("Ref")||null,alquiler_inicio:g("Ini")||hoyISO(),alquiler_fin:g("Fin")||null,precio_dia:pr?Number(pr.replace(",",".")):null};}
+function alqDias(h){if(!h.alquiler_inicio)return 0;const fin=h.alquiler_devuelto_at?new Date(h.alquiler_devuelto_at):new Date();return Math.max(1,Math.floor((new Date(fin.toDateString())-new Date(h.alquiler_inicio+"T00:00:00"))/86400000)+1);}
+function renderAlq(body){
+  const all=window._invAll||[];
+  const act=all.filter(h=>h.alquilada&&h.estado!=="devuelto_prov").sort((a,b)=>(a.alquiler_fin||"9999").localeCompare(b.alquiler_fin||"9999"));
+  const hist=all.filter(h=>h.alquilada&&h.estado==="devuelto_prov").sort((a,b)=>String(b.alquiler_devuelto_at).localeCompare(String(a.alquiler_devuelto_at)));
+  const coste=h=>h.precio_dia!=null?" · ≈ "+(Number(h.precio_dia)*alqDias(h)).toFixed(2)+" € ("+Number(h.precio_dia).toFixed(2)+" €/día)":"";
+  const fila=h=>{let foot;
+    if(alqEditId===h.id)foot=`<div class="archbox"><span>Nueva fecha de devolución</span><input type="date" id="alqf${h.id}" value="${esc(h.alquiler_fin||"")}"><button class="rowbtn blue" onclick="ampliarAlq(${h.id})">Guardar</button><button class="rowbtn" onclick="setAlqEdit(null)">Cancelar</button></div>`;
+    else foot=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn" style="flex:1" onclick="setAlqEdit(${h.id})">📅 Ampliar fecha</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="devolverProv(${h.id},this)">↩ Devolver al proveedor</button></div>`;
+    return `<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}${h.num_serie?" · nº "+esc(h.num_serie):""}</div><div style="margin-top:4px">${alqBadge(h)}</div><div class="d">Proveedor: <b>${esc(h.proveedor||"—")}</b>${h.proveedor_tel?` · <a href="tel:${esc(h.proveedor_tel)}">${esc(h.proveedor_tel)}</a>`:""}${h.contrato_ref?" · Contrato "+esc(h.contrato_ref):""}</div><div class="d">Desde ${fCorta(h.alquiler_inicio)||"—"} · ${alqDias(h)} días${coste(h)}</div>${h.estado==="en_uso"?`<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${h.obra_actual?" · "+esc(h.obra_actual):""}</div>`:""}${foot}</div>`;};
+  let html=`<p class="hint">Para dar de alta una máquina alquilada: <b>Inventario → ➕ Añadir herramienta</b> y marca "Es maquinaria alquilada". Se coge, se mueve de obra y se devuelve como cualquier herramienta.</p><p class="count">En alquiler ahora (${act.length})</p>`+(act.length?act.map(fila).join(""):'<p class="empty">No hay maquinaria alquilada ahora mismo.</p>');
+  if(hist.length)html+=`<button class="rowbtn" style="width:100%;margin-top:12px" onclick="togHist('alqhist',this,'📋 Ver alquileres devueltos (${hist.length})')">📋 Ver alquileres devueltos (${hist.length})</button><div id="alqhist" style="display:none;margin-top:8px">`+hist.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="d">${esc(h.proveedor||"—")}${h.contrato_ref?" · Contrato "+esc(h.contrato_ref):""}</div><div class="d">${fCorta(h.alquiler_inicio)} → devuelta ${fmt(h.alquiler_devuelto_at)} · ${alqDias(h)} días${coste(h)}</div></div>`).join("")+`</div>`;
+  body.innerHTML=html;
+}
+function setAlqEdit(id){alqEditId=id;rInv();}
+window.setAlqEdit=setAlqEdit;
+async function ampliarAlq(id){const f=$("#alqf"+id)?.value;if(!f){flashInput("alqf"+id);return;}const r=await db.from("herramientas").update({alquiler_fin:f}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);alqEditId=null;msg("#hOk","📅 Fecha de devolución actualizada.");await refreshInv();}
+window.ampliarAlq=ampliarAlq;
+async function devolverProv(id,btn){
+  if(!btn.dataset.ok){btn.dataset.ok="1";btn.textContent="¿Seguro? Pulsa otra vez";setTimeout(()=>{btn.dataset.ok="";btn.textContent="↩ Devolver al proveedor";},5000);return;}
+  btn.disabled=true;const h=(window._invAll||[]).find(x=>x.id===id);
+  const r=await db.from("herramientas").update({estado:"devuelto_prov",alquiler_devuelto_at:new Date().toISOString(),responsable_id:null,obra_actual:null}).eq("id",id);
+  if(r.error){btn.disabled=false;return msg("#hErr",r.error.message,true);}
+  await db.from("herramientas_mov").insert({herramienta_id:id,tipo:"devuelta_proveedor",nota:h&&h.proveedor?"Proveedor: "+h.proveedor:null});
+  msg("#hOk","↩ Devuelta al proveedor. Queda en el histórico de alquileres.");await refreshInv();
+}
+window.devolverProv=devolverProv;
+
+/* ADMIN: acciones directas sobre herramientas */
+let admAsigId=null;
+function personaOpts(){return Object.keys(condMap).map(Number).sort((a,b)=>(condMap[a]||"").localeCompare(condMap[b]||"")).map(id=>`<option value="${id}">${esc(condMap[id])}</option>`).join("");}
+function admAcciones(h){
+  if(moveId===h.id)return moveForm(h.id);
+  if(admAsigId===h.id)return `<div style="margin-top:9px"><select id="aao${h.id}" style="font-size:14px;padding:11px"><option value="">— Obra de destino —</option><option value="Taller">Taller</option>${obraOpts()}</select><select id="aap${h.id}" style="font-size:14px;padding:11px;margin-top:6px"><option value="">— Responsable (opcional) —</option>${personaOpts()}</select><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setAdmAsig(null)">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="admAsignar(${h.id})">Asignar a la obra</button></div></div>`;
+  if(admRepairId===h.id)return admRepairForm(h.id);
+  if(h.estado==="disponible")return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn blue" style="flex:1" onclick="setAdmAsig(${h.id})">📦 Asignar a obra</button><button class="rowbtn" style="flex:1" onclick="setAdmRepair(${h.id})">🔧 Enviar a reparar</button></div>`;
+  if(h.estado==="en_uso")return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="admDevolver(${h.id})">Devolver al almacén</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setAdmRepair(${h.id})">🔧 Reparar</button></div>`;
+  if(h.estado==="reparacion")return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="admReparada(${h.id})">Marcar reparada</button><button class="rowbtn" style="flex:1" onclick="admBaja(${h.id})">Dar de baja</button></div>`;
+  return "";
+}
+function setAdmAsig(id){admAsigId=id;admRepairId=null;moveId=null;rInv();}
+window.setAdmAsig=setAdmAsig;
+async function admAsignar(id){
+  const o=($("#aao"+id)?.value||"").trim();if(!o){flashInput("aao"+id);return msg("#hErr","Elige la obra de destino.",true);}
+  const p=$("#aap"+id)?.value;const resp=p?+p:null;
+  const r=await db.from("herramientas").update({estado:"en_uso",obra_actual:o,responsable_id:resp}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);
+  await db.from("herramientas_mov").insert({herramienta_id:id,trabajador_id:resp,tipo:"coger",obra:o,nota:"Asignada desde Admin"});
+  admAsigId=null;msg("#hOk","📦 Asignada a "+o+".");await refreshInv();
+}
+window.admAsignar=admAsignar;
+
+/* MATERIAL NO INVENTARIADO POR OBRA (brocas, coronas…) */
+let matAddOpen=false;
+async function cargarMat(){const m=await db.from("obra_material").select("*").order("created_at",{ascending:false}).limit(500);window._mat=m.error?[]:m.data;}
+function matPend(o){return (window._mat||[]).filter(x=>x.obra===o&&x.estado==="fuera");}
+function matPendAll(){return (window._mat||[]).filter(x=>x.estado==="fuera");}
+function fCant(n){const v=Number(n);return Number.isInteger(v)?String(v):String(v).replace(".",",");}
+function matSeccion(o){
+  const pend=matPend(o),hist=(window._mat||[]).filter(x=>x.obra===o&&x.estado!=="fuera").slice(0,40);
+  let h=`<p class="count" style="margin-top:16px">Material no inventariado en la obra (${pend.length})</p><p class="hint">Brocas, coronas, discos… lo que se lleva y hay que controlar que vuelva.</p>`;
+  h+=matAddOpen?`<div class="row" style="background:#faf6f2;border-radius:8px;padding:10px"><input id="matDesc" placeholder="Qué se lleva (ej. brocas Ø12, coronas 68 mm)" style="font-size:14px;padding:10px"><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="matCant" type="number" min="0" step="any" placeholder="Cantidad" style="width:110px;font-size:14px;padding:10px"><select id="matPer" style="flex:1;min-width:150px;font-size:14px;padding:10px"><option value="">— Se lo lleva (opcional) —</option>${personaOpts()}</select></div><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="toggleMatAdd()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="addMat('${encodeURIComponent(o)}')">Anotar</button></div></div>`:`<button class="rowbtn blue" style="width:100%" onclick="toggleMatAdd()">➕ Anotar material que se lleva</button>`;
+  h+=pend.length?pend.map(x=>`<div class="row"><div class="t">${esc(x.descripcion)}${x.cantidad!=null?' <span class="badge b-use">'+fCant(x.cantidad)+' ud</span>':''}</div><div class="d">${x.entregado_a?"Lo lleva: "+esc(condMap[x.entregado_a]||"—")+" · ":""}Anotado ${fmt(x.created_at)}${x.creado_por?" por "+esc(x.creado_por):""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="resolverMat(${x.id},'devuelto')">↩ Devuelto</button><button class="rowbtn" style="flex:1" onclick="resolverMat(${x.id},'gastado')">Gastado / roto</button></div></div>`).join(""):'<p class="empty">Nada pendiente de volver.</p>';
+  if(hist.length)h+=`<button class="rowbtn" style="width:100%;margin-top:8px" onclick="togHist('matHist',this,'📋 Ver material ya devuelto o gastado (${hist.length})')">📋 Ver material ya devuelto o gastado (${hist.length})</button><div id="matHist" style="display:none">`+hist.map(x=>`<div class="row"><div class="t">${esc(x.descripcion)}${x.cantidad!=null?" · "+fCant(x.cantidad)+" ud":""} ${x.estado==="devuelto"?'<span class="badge b-ok">Devuelto</span>':'<span class="badge b-rep">Gastado</span>'}</div><div class="d">Anotado ${fmt(x.created_at)} · cerrado ${fmt(x.resuelto_at)}${x.resuelto_por?" por "+esc(x.resuelto_por):""}</div></div>`).join("")+`</div>`;
+  return h;
+}
+function reMat(){if(worker)renderHerr();else rInv();}
+function toggleMatAdd(){matAddOpen=!matAddOpen;reMat();}
+window.toggleMatAdd=toggleMatAdd;
+async function addMat(enc){
+  const o=decodeURIComponent(enc);const d=($("#matDesc")?.value||"").trim();if(!d){flashInput("matDesc");return msg("#hErr","Escribe qué material se lleva.",true);}
+  const c=($("#matCant")?.value||"").trim();const p=$("#matPer")?.value;
+  const r=await db.from("obra_material").insert({obra:o,descripcion:d,cantidad:c?Number(c):null,entregado_a:p?+p:null,creado_por:worker?worker.nombre:"Admin"});if(r.error)return msg("#hErr",r.error.message,true);
+  matAddOpen=false;await cargarMat();reMat();msg("#hOk","📝 Material anotado en "+o+".");
+}
+window.addMat=addMat;
+async function resolverMat(id,estado){
+  const r=await db.from("obra_material").update({estado,resuelto_at:new Date().toISOString(),resuelto_por:worker?worker.nombre:"Admin"}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);
+  await cargarMat();reMat();msg("#hOk",estado==="devuelto"?"↩ Material devuelto.":"Material marcado como gastado.");
+}
+window.resolverMat=resolverMat;
+
+/* ADMIN: asignar / quitar vehículos */
+let vehAsigId=null,vehQuitId=null;
+function ahoraLocal(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+function vehAdmLista(){
+  const vs=(vehiculos||[]).filter(v=>v.activo!==false).slice().sort((a,b)=>(b.en_uso?1:0)-(a.en_uso?1:0)||(a.nombre||"").localeCompare(b.nombre||""));
+  if(!vs.length)return '<p class="empty">No hay vehículos.</p>';
+  return vs.map(v=>{let a;
+    if(v.en_uso){a=vehQuitId===v.id?`<div class="archbox"><span>Devuelto el</span><input type="datetime-local" id="vqh${v.id}" value="${ahoraLocal()}"><button class="rowbtn grn" onclick="admQuitarVeh(${v.id})">Confirmar</button><button class="rowbtn" onclick="setVehQuit(null)">Cancelar</button></div>`:`<button class="rowbtn" onclick="setVehQuit(${v.id})">↩ Quitar / devolver</button>`;}
+    else{a=vehAsigId===v.id?`<div style="margin-top:8px"><select id="vap${v.id}" style="font-size:14px;padding:11px"><option value="">— ¿A quién se lo asignas? —</option>${personaOpts()}</select><div class="archbox"><span>Desde</span><input type="datetime-local" id="vad${v.id}" value="${ahoraLocal()}"><button class="rowbtn blue" onclick="admAsignarVeh(${v.id})">Asignar</button><button class="rowbtn" onclick="setVehAsig(null)">Cancelar</button></div></div>`:`<button class="rowbtn blue" onclick="setVehAsig(${v.id})">👤 Asignar a una persona</button>`;}
+    return `<div class="row"><div class="t">${esc(up(v.nombre))} <span class="badge b-veh">${esc(up(v.matricula))}</span> ${v.en_uso?'<span class="badge b-use">En uso</span>':'<span class="badge b-ok">Libre</span>'}</div>${v.en_uso?`<div class="m">Lo lleva: <b>${esc(condMap[v.conductor_actual_id]||"—")}</b></div>`:""}${a}</div>`;}).join("");
+}
+function reVehAdm(){const e=$("#avuso");if(e)e.innerHTML=vehAdmLista();}
+function setVehAsig(id){vehAsigId=id;vehQuitId=null;reVehAdm();}
+window.setVehAsig=setVehAsig;
+function setVehQuit(id){vehQuitId=id;vehAsigId=null;reVehAdm();}
+window.setVehQuit=setVehQuit;
+async function admAsignarVeh(vid){
+  const p=$("#vap"+vid)?.value;if(!p){flashInput("vap"+vid);return msg("#vErr","Elige a la persona.",true);}
+  const d=$("#vad"+vid)?.value;const desde=d?new Date(d).toISOString():new Date().toISOString();
+  const ya=(vehiculos||[]).find(x=>x.en_uso&&x.conductor_actual_id===+p);if(ya)return msg("#vErr",(condMap[p]||"Esa persona")+" ya lleva "+up(ya.nombre)+". Quítaselo antes.",true);
+  const chk=await db.from("vehiculos").select("en_uso").eq("id",vid).single();if(!chk.error&&chk.data&&chk.data.en_uso){await loadBase();reVehAdm();return msg("#vErr","Ese vehículo ya está en uso.",true);}
+  const r1=await db.from("registros").insert({conductor_id:+p,vehiculo_id:vid,created_at:desde,asignado_por:"Admin"});if(r1.error)return msg("#vErr",r1.error.message,true);
+  const r2=await db.from("vehiculos").update({en_uso:true,conductor_actual_id:+p}).eq("id",vid);if(r2.error)return msg("#vErr",r2.error.message,true);
+  vehAsigId=null;await loadBase();await aVeh();msg("#vOk","👤 "+up(vehMap[vid]?.nombre||"Vehículo")+" asignado a "+(condMap[p]||"")+".");
+}
+window.admAsignarVeh=admAsignarVeh;
+async function admQuitarVeh(vid){
+  const d=$("#vqh"+vid)?.value;const hasta=d?new Date(d).toISOString():new Date().toISOString();
+  const r1=await db.from("registros").update({fecha_devolucion:hasta}).eq("vehiculo_id",vid).is("fecha_devolucion",null);if(r1.error)return msg("#vErr",r1.error.message,true);
+  const r2=await db.from("vehiculos").update({en_uso:false,conductor_actual_id:null}).eq("id",vid);if(r2.error)return msg("#vErr",r2.error.message,true);
+  vehQuitId=null;await loadBase();await aVeh();msg("#vOk","↩ "+up(vehMap[vid]?.nombre||"Vehículo")+" devuelto.");
+}
+window.admQuitarVeh=admQuitarVeh;
+
+/* OBRAS como botones + CAMBIO DE OBRA */
+let hObra=null,aObra=null,moveId=null;
+function agruparObra(list){const g={};list.forEach(h=>{const k=h.obra_actual||"Sin obra";(g[k]=g[k]||[]).push(h);});return g;}
+function ordenHerr(l){return l.slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")||(a.codigo||"").localeCompare(b.codigo||""));}
+function obraTiles(g){const mp={};matPendAll().forEach(x=>mp[x.obra]=(mp[x.obra]||0)+1);const ks=[...new Set([...Object.keys(g),...Object.keys(mp)])].sort();const tot=Object.keys(g).reduce((n,k)=>n+g[k].length,0);const ir=`<div style="display:flex;gap:8px;margin-bottom:10px"><select id="obraIr" style="flex:1;font-size:14px;padding:10px"><option value="">— Abrir otra obra (para anotar material) —</option><option value="Taller">Taller</option>${obraOpts()}</select><button class="rowbtn blue" style="margin-top:0" onclick="irObra()">Abrir</button></div>`;if(!ks.length)return ir+'<p class="empty">No hay herramientas ni material en obra ahora mismo.</p>';return ir+`<p class="count">${ks.length} obra${ks.length!==1?"s":""} · ${tot} herramientas en obra</p><div class="tilegrid">`+ks.map(o=>`<button class="tile" onclick="openObra('${encodeURIComponent(o)}')"><div class="tn">${esc(up(o))}</div><div class="tc">${g[o]?g[o].length+" herram.":""}${g[o]&&mp[o]?" · ":""}${mp[o]?mp[o]+" material":""}</div></button>`).join("")+`</div>`;}
+function irObra(){const v=$("#obraIr")?.value;if(v)openObra(encodeURIComponent(v));}
+window.irObra=irObra;
+function openObra(enc){const o=decodeURIComponent(enc);moveId=null;matAddOpen=false;if(worker){hObra=o;repairId=null;renderHerr();}else{aObra=o;rInv();}}
+window.openObra=openObra;
+function backToObras(){moveId=null;if(worker){hObra=null;repairId=null;renderHerr();}else{aObra=null;rInv();}}
+window.backToObras=backToObras;
+function setMove(id){moveId=id;if(worker){repairId=null;renderHerr();}else rInv();}
+window.setMove=setMove;
+function moveForm(id){return `<div style="margin-top:9px"><select id="mv${id}" style="font-size:14px;padding:11px"><option value="">— Elige la nueva obra —</option><option value="Taller">Taller</option>${obraOpts()}</select><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setMove(null)">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="cambiarObra(${id})">Mover a esa obra</button></div></div>`;}
+async function cambiarObra(id){
+  const o=($("#mv"+id)?.value||"").trim();if(!o){flashInput("mv"+id);return msg("#hErr","Elige la obra a la que pasa la herramienta.",true);}
+  const h=(worker?herrList:(window._inv||[])).find(x=>x.id===id);const antes=h?(h.obra_actual||"—"):"—";
+  if(o===antes){moveId=null;return msg("#hErr","La herramienta ya está en esa obra.",true);}
+  const upd={obra_actual:o};if(worker)upd.responsable_id=worker.id;
+  const r=await db.from("herramientas").update(upd).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);
+  await db.from("herramientas_mov").insert({herramienta_id:id,trabajador_id:worker?worker.id:null,tipo:"cambio_obra",obra:o,nota:"Desde "+antes});
+  moveId=null;msg("#hOk","🔁 Movida a "+o+".");if(worker)await refreshHerr();else await refreshInv();
+}
+window.cambiarObra=cambiarObra;
+async function devolverHerr(id){const r1=await db.from("herramientas").update({estado:"disponible",responsable_id:null,obra_actual:null}).eq("id",id);if(r1.error)return msg("#hErr",r1.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,trabajador_id:worker.id,tipo:"devolver"});msg("#hOk","✅ Herramienta devuelta.");await refreshHerr();}
+window.devolverHerr=devolverHerr;
+async function reportAveria(id){const nota=($("#rep"+id)?.value||"").trim();if(!nota){flashInput("rep"+id);return msg("#hErr","Explica el motivo del fallo antes de enviar a reparación.",true);}const r1=await db.from("herramientas").update({estado:"reparacion",responsable_id:worker.id,obra_actual:null,nota_reparacion:nota}).eq("id",id);if(r1.error)return msg("#hErr",r1.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,trabajador_id:worker.id,tipo:"averia",nota});repairId=null;msg("#hOk","🔧 Enviada a reparación. Avisado el administrador.");await refreshHerr();}
+window.reportAveria=reportAveria;
+
+/* EPIS Y ROPA (personal) */
+let epiCat=[], epiMias=[], eSub="solicitar", epiReqId=null, eGrupo=null, signId=null, espOpen=false;
+const GRUPO_ORDER=["Guantes","Ropa","EPIs","Herramienta"];
+function grupoEpi(x){return x.grupo&&String(x.grupo).trim()?String(x.grupo).trim():(x.categoria==="ropa"?"Ropa":"EPIs");}
+function stockMap(x){try{const s=x&&x.stock_tallas;if(!s)return {};return typeof s==="string"?(JSON.parse(s)||{}):s;}catch(e){return {};}}
+function totalStock(x){const m=stockMap(x);const ks=Object.keys(m);if(ks.length)return ks.reduce((a,k)=>a+(parseInt(m[k],10)||0),0);return x.stock||0;}
+function tallasEpi(x){const t=(x.tallas||"").split(",").map(s=>s.trim()).filter(Boolean);if(t.length)return t;return Object.keys(stockMap(x));}
+function gruposOrden(a,b){const ia=GRUPO_ORDER.indexOf(a),ib=GRUPO_ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);}
+async function pEpi(){
+  $("#app").innerHTML=`<div class="card"><h2>EPIs y ropa</h2><p class="hint">Solicita EPIs o ropa por grupos. Cuando te los entreguen, firma la recepción con el dedo desde «Mis EPIs».</p><div class="subtabs"><button id="es" onclick="eSet('solicitar')">Solicitar</button><button id="em" onclick="eSet('mias')">Mis EPIs</button></div><div id="ebody"><p class="empty">Cargando…</p></div><div id="eOk" class="ok"></div><div id="eErr" class="error"></div></div>`;
+  await refreshEpi();eSet("solicitar");
+}
+async function refreshEpi(){
+  const [c,m]=await Promise.all([
+    db.from("epis").select("*").order("nombre"),
+    db.from("epi_solicitudes").select("*").eq("trabajador_id",worker.id).order("created_at",{ascending:false})
+  ]);
+  epiCat=c.error?[]:c.data; epiMias=m.error?[]:m.data; renderEpi();
+}
+function eSet(s){eSub=s;epiReqId=null;eGrupo=null;signId=null;["es","em"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===(s==="solicitar"?"es":"em"));});renderEpi();}
+window.eSet=eSet;
+function openEGrupo(enc){eGrupo=decodeURIComponent(enc);epiReqId=null;renderEpi();}
+window.openEGrupo=openEGrupo;
+function backEGrupo(){eGrupo=null;epiReqId=null;renderEpi();}
+window.backEGrupo=backEGrupo;
+function openReq(id){epiReqId=id;renderEpi();}
+window.openReq=openReq;
+function epiEstado(e){return e==="solicitado"?'<span class="badge b-use">Solicitado</span>':e==="entregado"?'<span class="badge b-zona">Por firmar</span>':e==="firmado"?'<span class="badge b-ok">Recibido</span>':'<span class="badge b-rep">Rechazado</span>';}
+function reqForm(it){const tl=tallasEpi(it);const sm=stockMap(it);const tallaField=tl.length?`<select id="talla${it.id}" style="flex:1;font-size:14px;padding:11px"><option value="">Elige talla…</option>${tl.map(t=>{const q=sm[t];return `<option value="${esc(t)}">${esc(t)}${q!=null?" ("+q+" disp.)":""}</option>`;}).join("")}</select>`:`<input id="talla${it.id}" placeholder="Talla (si aplica)" style="flex:1;font-size:14px;padding:11px">`;return `<div style="margin-top:9px"><div style="display:flex;gap:8px">${tallaField}<input id="cant${it.id}" type="number" min="1" value="1" style="width:72px;font-size:14px;padding:11px"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="openReq(null)">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="pedirEpi(${it.id})">Enviar solicitud</button></div></div>`;}
+function espForm(){return `<div class="row" style="background:#faf1e8;border-radius:8px;padding:12px;margin-bottom:10px"><div class="t">Solicitar algo especial (fuera de lista)</div><div class="m" style="margin-bottom:6px">Describe lo que necesitas: gafas con aumento, botas talla especial, etc.</div><textarea id="espTxt" rows="2" placeholder="¿Qué necesitas y para qué?" style="width:100%;font-size:14px;padding:11px;font-family:inherit"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="closeEsp()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="pedirEspecial()">Enviar solicitud</button></div></div>`;}
+function openEsp(){espOpen=true;renderEpi();}
+window.openEsp=openEsp;
+function closeEsp(){espOpen=false;renderEpi();}
+window.closeEsp=closeEsp;
+async function pedirEspecial(){const txt=($("#espTxt")?.value||"").trim();if(!txt)return msg("#eErr","Escribe qué necesitas.",true);const r=await db.from("epi_solicitudes").insert({epi_id:null,trabajador_id:worker.id,cantidad:1,nota:txt,estado:"solicitado"});if(r.error)return msg("#eErr",r.error.message,true);espOpen=false;msg("#eOk","✅ Solicitud especial enviada. Administración la gestionará.");await refreshEpi();}
+window.pedirEspecial=pedirEspecial;
+function renderEpi(){applyBadges();
+  const body=$("#ebody");if(!body)return;
+  if(eSub==="solicitar"){
+    const activos=epiCat.filter(x=>x.activo!==false);
+    if(!eGrupo){
+      const esp=espOpen?espForm():`<button class="rowbtn" style="width:100%;background:#faf1e8;color:var(--accent);margin-bottom:12px" onclick="openEsp()">✚ Solicitar algo especial (fuera de lista)</button>`;
+      if(!activos.length){body.innerHTML=esp+'<p class="empty">No hay EPIs ni ropa en el catálogo todavía.</p>';return;}
+      const g={};activos.forEach(x=>{const k=grupoEpi(x);g[k]=(g[k]||0)+1;});
+      const grupos=Object.keys(g).sort(gruposOrden);
+      body.innerHTML=esp+`<p class="count">${grupos.length} grupos</p><div class="tilegrid">`+grupos.map(k=>`<button class="tile" onclick="openEGrupo('${encodeURIComponent(k)}')"><div class="tn">${esc(up(k))}</div><div class="tc">${g[k]} artículo${g[k]>1?"s":""}</div></button>`).join("")+`</div>`;
+    }else{
+      const items=activos.filter(x=>grupoEpi(x)===eGrupo).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+      body.innerHTML=backBar("Volver a grupos","backEGrupo()")+`<div class="crumb">${esc(up(eGrupo))}</div>`+items.map(it=>{const tl=tallasEpi(it);const tot=totalStock(it);return `<div class="row"><div class="t">${esc(up(it.nombre))}</div><div class="m">${tl.length?("Tallas: "+esc(tl.join(", "))+" · "+tot+" en stock"):(it.stock>0?"Stock: "+it.stock:"Sin stock (se pedirá)")}</div>${epiFotoBox(it,!!worker.puede_epi_foto)}${epiReqId===it.id?reqForm(it):`<button class="rowbtn blue" onclick="openReq(${it.id})">Solicitar</button>`}</div>`;}).join("");
+    }
+  }else{
+    if(!epiMias.length){body.innerHTML='<p class="empty">Aún no has solicitado ningún EPI.</p>';return;}
+    const nm={};epiCat.forEach(x=>nm[x.id]=x);
+    body.innerHTML=epiMias.map(s=>{
+      const especial=!s.epi_id;const it=nm[s.epi_id];const nombre=especial?(s.nota||"Solicitud especial"):(it?it.nombre:("EPI #"+s.epi_id));
+      let extra="";
+      if(s.estado==="entregado")extra=`<button class="rowbtn grn" onclick="openSign(${s.id})">✍ Firmar recepción</button>`+(signId===s.id?signPad(s.id):"");
+      else if(s.estado==="firmado")extra=`<div class="d">✔ Recibido y firmado el ${fmt(s.fecha_firma)}</div>`;
+      else if(s.estado==="solicitado")extra=`<div class="d">Pendiente de entrega</div>`;
+      else extra=`<div class="d">Solicitud rechazada</div>`;
+      return `<div class="row"><div class="t">${esc(up(nombre))} ${especial?'<span class="badge b-zona">Especial</span> ':''}${epiEstado(s.estado)}</div><div class="m">${s.cantidad>1?s.cantidad+" uds":"1 ud"}${s.talla?" · talla "+esc(s.talla):""}</div><div class="d">Solicitado: ${fmt(s.fecha_solicitud||s.created_at)}</div>${extra}</div>`;
+    }).join("");
+  }
+}
+function signPad(id){return `<div style="margin-top:9px"><div class="d" style="margin-bottom:4px">Firma aquí con el dedo:</div><canvas id="sig${id}" width="600" height="200" style="width:100%;height:160px;border:2px dashed #d9d5cf;border-radius:8px;background:#fff;touch-action:none;display:block"></canvas><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="clearSign(${id})">Borrar</button><button class="rowbtn" style="flex:1" onclick="cancelSign()">Cancelar</button><button class="rowbtn grn" style="flex:1" onclick="saveSign(${id})">Confirmar firma</button></div></div>`;}
+function openSign(id){signId=id;renderEpi();initSig(id);}
+window.openSign=openSign;
+function initSig(id){const c=document.getElementById("sig"+id);if(!c)return;const ctx=c.getContext("2d");ctx.lineWidth=3;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#1f2328";let drawing=false;window._sigHas=window._sigHas||{};window._sigHas[id]=false;
+  const pos=e=>{const r=c.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return {x:(t.clientX-r.left)*(c.width/r.width),y:(t.clientY-r.top)*(c.height/r.height)};};
+  const start=e=>{drawing=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);e.preventDefault();};
+  const move=e=>{if(!drawing)return;const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();window._sigHas[id]=true;e.preventDefault();};
+  const end=()=>{drawing=false;};
+  c.addEventListener("pointerdown",start);c.addEventListener("pointermove",move);c.addEventListener("pointerup",end);c.addEventListener("pointerleave",end);
+}
+function clearSign(id){const c=document.getElementById("sig"+id);if(c){c.getContext("2d").clearRect(0,0,c.width,c.height);if(window._sigHas)window._sigHas[id]=false;}}
+window.clearSign=clearSign;
+function cancelSign(){signId=null;renderEpi();}
+window.cancelSign=cancelSign;
+async function saveSign(id){const c=document.getElementById("sig"+id);if(!c)return;if(!window._sigHas||!window._sigHas[id])return msg("#eErr","Firma con el dedo antes de confirmar.",true);const data=c.toDataURL("image/png");const r=await db.from("epi_solicitudes").update({estado:"firmado",fecha_firma:new Date().toISOString(),firma:data}).eq("id",id);if(r.error)return msg("#eErr",r.error.message,true);signId=null;msg("#eOk","✅ Recepción firmada. Gracias.");await refreshEpi();}
+window.saveSign=saveSign;
+async function pedirEpi(id){
+  const talla=($("#talla"+id)?.value||"").trim();
+  const cant=Math.max(1,parseInt($("#cant"+id)?.value||"1",10)||1);
+  const r=await db.from("epi_solicitudes").insert({epi_id:id,trabajador_id:worker.id,cantidad:cant,talla:talla||null,estado:"solicitado"});
+  if(r.error)return msg("#eErr",r.error.message,true);
+  epiReqId=null;msg("#eOk","✅ Solicitud enviada. Administración la gestionará.");await refreshEpi();
+}
+window.pedirEpi=pedirEpi;
+
+/* ADMIN */
+async function renderAdmin(){
+  const lim=adminRol==="herr";
+  $("#who").innerHTML=`<b>Administrador${lim?' · Herram. y EPIs':''}</b><button class="linkbtn" onclick="adminLogout()">Cerrar sesión</button>`;
+  $("#tabs").innerHTML=(lim?'':`<button data-t="veh" onclick="aGo('veh')">Vehíc.</button><button data-t="fic" onclick="aGo('fic')">Fichaje</button>`)+`<button data-t="herr" onclick="aGo('herr')">Herram.</button><button data-t="epi" onclick="aGo('epi')">EPIs</button><button data-t="inf" onclick="aGo('inf')">Informes</button>`;
+  $("#app").innerHTML='<div class="card"><p class="empty">Cargando…</p></div>';
+  try{await loadBase();}catch(e){}
+  aGo(lim?"herr":"veh");
+}
+function aGo(t){if(adminRol==="herr"&&(t==="veh"||t==="fic"))t="herr";[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")aVeh();if(t==="fic")aFic();if(t==="herr")aHerr();if(t==="epi")aEpi();if(t==="inf")aInf();refreshBadges();}
+window.aGo=aGo;
+async function aVeh(){
+  $("#app").innerHTML=`<div class="card"><h2>Vehículos</h2><p class="hint">Puedes asignar un vehículo a una persona (si le falla el móvil o se olvidó de cogerlo) y quitárselo después. Queda en el historial.</p><div id="avuso">${vehAdmLista()}</div><div id="vOk" class="ok"></div><div id="vErr" class="error"></div></div><div class="card"><h2>Historial de vehículos</h2><button class="rowbtn" style="width:100%" onclick="togHist('avwrap',this,'📋 Ver historial de vehículos')">📋 Ver historial de vehículos</button><div id="avwrap" style="display:none;margin-top:10px">${archBox('veh')}<p class="hint">Quién ha cogido y devuelto cada vehículo.</p><input id="afil" placeholder="Buscar conductor, vehículo o matrícula" oninput="rVeh()"><div id="avbody"><p class="empty">Cargando…</p></div></div></div>`;
+  const {data,error}=await db.from("registros").select("conductor_id,vehiculo_id,created_at,fecha_devolucion,asignado_por").eq("archivado",false).order("created_at",{ascending:false}).limit(500);
+  window._regs=error?[]:data;rVeh();
+}
+function rVeh(){
+  const q=($("#afil")?.value||"").toLowerCase();
+  const rows=(window._regs||[]).map(r=>{const c=condMap[r.conductor_id]||"?",v=vehMap[r.vehiculo_id];return {c,vn:v?up(v.nombre):"veh #"+r.vehiculo_id,mat:v?up(v.matricula):"",ts:r.created_at,dev:r.fecha_devolucion,adm:r.asignado_por};}).filter(r=>!q||(r.c+" "+r.vn+" "+r.mat).toLowerCase().includes(q));
+  if(!rows.length){$("#avbody").innerHTML='<p class="empty">Sin registros.</p>';return;}
+  $("#avbody").innerHTML=rows.map(r=>`<div class="row"><div class="t">${esc(r.c)} → ${esc(r.vn)} <span class="badge b-veh">${esc(r.mat)}</span>${r.adm?' <span class="badge b-alq">Asignado por '+esc(r.adm)+'</span>':''}</div><div class="m">Cogido: ${fmt(r.ts)}</div><div class="d">${r.dev?"Devuelto: "+fmt(r.dev):'<b style="color:var(--amber)">Aún en uso</b>'}</div></div>`).join("");
+}
+window.rVeh=rVeh;
+function togHist(id,btn,lbl){const d=$("#"+id);if(!d)return;const show=d.style.display==="none";d.style.display=show?"block":"none";if(btn)btn.textContent=show?"Ocultar":lbl;}
+window.togHist=togHist;
+function vehUsoAhora(){const u=(vehiculos||[]).filter(v=>v.en_uso);return u.length?u.map(v=>`<div class="row"><div class="t">${esc(up(v.nombre))} <span class="badge b-veh">${esc(up(v.matricula))}</span></div><div class="m">Conductor: ${esc(condMap[v.conductor_actual_id]||"—")}</div></div>`).join(""):'<p class="empty">Ningún vehículo en uso.</p>';}
+let aFicSub="fichajes";
+async function aFic(){
+  $("#app").innerHTML=`<div class="card"><h2>Fichajes y vacaciones</h2><div class="subtabs"><button id="af1" onclick="aFicSet('fichajes')">Fichajes</button><button id="af2" onclick="aFicSet('vac')">Vacaciones</button><button id="af3" onclick="aFicSet('horarios')">Horarios</button></div><div id="afwrap"><p class="empty">Cargando…</p></div><div id="vacOk" class="ok"></div><div id="vacErr" class="error"></div></div>`;
+  const [f,v]=await Promise.all([
+    db.from("fichajes").select("trabajador_id,tipo,lat,lng,precision_m,lugar,created_at").eq("archivado",false).order("created_at",{ascending:false}).limit(500),
+    db.from("vacaciones").select("*").order("created_at",{ascending:false}).limit(500)
+  ]);
+  window._fics=f.error?[]:f.data; window._vac=v.error?[]:v.data;
+  aFicSet("fichajes");
+}
+function aFicSet(s){aFicSub=s;const m={fichajes:"af1",vac:"af2",horarios:"af3"};["af1","af2","af3"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===m[s]);});if(s==="fichajes")renderAFic();else if(s==="vac")renderAVac();else renderAHorarios();}
+window.aFicSet=aFicSet;
+async function renderAHorarios(){
+  const wrap=$("#afwrap");if(!wrap)return;
+  wrap.innerHTML='<p class="empty">Cargando…</p>';
+  const {data,error}=await db.from("conductores").select("id,nombre,hora_entrada,hora_salida").order("nombre");
+  if(error){wrap.innerHTML='<p class="empty">'+esc(error.message)+'</p>';return;}
+  const hhmm=t=>t?String(t).slice(0,5):"";
+  wrap.innerHTML='<p class="hint">Hora de aviso de cada trabajador (lunes a viernes). Si lo dejas vacío, se usa 07:00 / 17:00. El aviso insiste cada 5 min durante media hora hasta que fiche.</p>'+data.map(c=>`<div class="row"><div class="t">${esc(c.nombre)}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span style="font-size:11px;font-weight:800;color:#6b6862">ENTRADA</span><input type="time" id="he_${c.id}" value="${hhmm(c.hora_entrada)}" style="width:118px;padding:9px"><span style="font-size:11px;font-weight:800;color:#6b6862">SALIDA</span><input type="time" id="hs_${c.id}" value="${hhmm(c.hora_salida)}" style="width:118px;padding:9px"><button class="rowbtn blue" onclick="guardarHorario(${c.id})">Guardar</button></div></div>`).join("");
+}
+window.renderAHorarios=renderAHorarios;
+async function guardarHorario(id){
+  const he=($("#he_"+id)?.value||"").trim();
+  const hs=($("#hs_"+id)?.value||"").trim();
+  const r=await db.from("conductores").update({hora_entrada:he||null,hora_salida:hs||null}).eq("id",id);
+  if(r.error)return msg("#vacErr",r.error.message,true);
+  msg("#vacOk","✅ Horario guardado.");
+}
+window.guardarHorario=guardarHorario;
+async function aVac(){}
+function renderAFic(){const wrap=$("#afwrap");if(!wrap)return;const hoy=new Date().toDateString(),nHoy=(window._fics||[]).filter(f=>new Date(f.created_at).toDateString()===hoy).length;wrap.innerHTML=`<p class="hint">Hoy: <b>${nHoy}</b> fichajes registrados.</p><button class="rowbtn" style="width:100%" onclick="togHist('afhist',this,'📋 Ver registro de fichajes')">📋 Ver registro de fichajes</button><div id="afhist" style="display:none;margin-top:10px">${archBox('fic')}<input id="affil" placeholder="Buscar trabajador, tipo o lugar" oninput="rFic()"><div id="afbody"><p class="empty">Cargando…</p></div></div>`;rFic();}
+function rFic(){
+  const q=(document.getElementById("affil")?.value||"").toLowerCase();
+  const rows=(window._fics||[]).map(f=>({n:condMap[f.trabajador_id]||"?",tipo:f.tipo,lat:f.lat,lng:f.lng,lugar:f.lugar,ts:f.created_at})).filter(r=>!q||(r.n+" "+r.tipo+" "+(r.lugar||"")).toLowerCase().includes(q));
+  const body=$("#afbody");if(!body)return;
+  if(!rows.length){body.innerHTML='<p class="empty">Sin fichajes.</p>';return;}
+  body.innerHTML=rows.map(r=>`<div class="row"><div class="t">${esc(r.n)} — ${r.tipo==="entrada"?'Entrada <span class="badge b-in">IN</span>':'Salida <span class="badge b-out">OUT</span>'}${r.lugar?' <span class="badge b-zona">'+esc(r.lugar)+'</span>':''}</div><div class="m">${r.lat?'📍 '+r.lat.toFixed(5)+', '+r.lng.toFixed(5)+(r.lugar?'':' · <a class="maps" target="_blank" href="https://maps.google.com/?q='+r.lat+','+r.lng+'">ver mapa</a>'):'Sin ubicación'}</div><div class="d">${fmt(r.ts)}</div></div>`).join("");
+}
+window.rFic=rFic;
+function renderAVac(){
+  const wrap=$("#afwrap");if(!wrap)return;
+  const list=window._vac||[];
+  const pend=list.filter(v=>v.estado==="pendiente");
+  const resto=list.filter(v=>v.estado!=="pendiente");
+  let html=`<p class="count">Pendientes de aprobar (${pend.length})</p>`;
+  html+=pend.length?pend.map(v=>`<div class="row"><div class="t">${esc(condMap[v.trabajador_id]||"—")} · ${v.dias} día${v.dias>1?"s":""}</div><div class="m">${fmtD(v.fecha_inicio)} → ${fmtD(v.fecha_fin)}${v.nota?" · "+esc(v.nota):""}</div><div class="d">Le quedan ${DIAS_VAC_ANIO-vacAprobadas(list,v.trabajador_id)} de ${DIAS_VAC_ANIO} días</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="resolverVac(${v.id},'aprobada')">Aprobar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="resolverVac(${v.id},'rechazada')">Rechazar</button></div></div>`).join(""):'<p class="empty">No hay solicitudes pendientes.</p>';
+  html+=`<p class="count">Histórico</p>`;
+  html+=resto.length?resto.map(v=>`<div class="row"><div class="t">${esc(condMap[v.trabajador_id]||"—")} ${vacBadge(v.estado)}</div><div class="m">${fmtD(v.fecha_inicio)} → ${fmtD(v.fecha_fin)} · ${v.dias} día${v.dias>1?"s":""}</div></div>`).join(""):'<p class="empty">Sin histórico.</p>';
+  wrap.innerHTML=html;
+}
+async function resolverVac(id,estado){
+  const r=await db.from("vacaciones").update({estado,resuelta_at:new Date().toISOString()}).eq("id",id);
+  if(r.error)return msg("#vacErr",r.error.message,true);
+  msg("#vacOk",estado==="aprobada"?"✅ Vacaciones aprobadas.":"Solicitud rechazada.");
+  const nv=await db.from("vacaciones").select("*").order("created_at",{ascending:false}).limit(500);window._vac=nv.error?[]:nv.data;renderAVac();
+}
+window.resolverVac=resolverVac;
+let aHSub="almacen", admRepairId=null;
+function setAdmRepair(id){admRepairId=id;rInv();}
+window.setAdmRepair=setAdmRepair;
+function admRepairForm(id){return `<div style="margin-top:9px"><input id="arep${id}" placeholder="Motivo del fallo (obligatorio)" style="font-size:14px;padding:11px"><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setAdmRepair(null)">Cancelar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="admAveria(${id})">Enviar a reparación</button></div></div>`;}
+async function aHerr(){
+  $("#app").innerHTML=`<div class="card"><h2>Herramientas</h2><input id="ahfil" placeholder="Buscar herramienta o nº serie" oninput="rInv()"><div class="subtabs" style="margin-top:12px"><button id="ia" onclick="aHSet('almacen')">Inventario</button><button id="io" onclick="aHSet('obra')">Obras</button><button id="ir" onclick="aHSet('reparacion')">Reparar</button><button id="ib" onclick="aHSet('baja')">Baja</button><button id="is" onclick="aHSet('sol')">Solicitudes</button><button id="ial" onclick="aHSet('alq')">Alquiler</button></div><div id="ahbody"><p class="empty">Cargando…</p></div><div id="hOk" class="ok"></div><div id="hErr" class="error"></div></div><div class="card"><h2>Auditoría de movimientos</h2><button class="rowbtn" style="width:100%" onclick="togHist('amovw',this,'📋 Ver auditoría de movimientos')">📋 Ver auditoría de movimientos</button><div id="amovw" style="display:none;margin-top:10px">${archBox('herr')}<div id="amov"><p class="empty">Cargando…</p></div></div></div>`;
+  const [inv,mov]=await Promise.all([db.from("herramientas").select("*").order("nombre"),db.from("herramientas_mov").select("*").eq("archivado",false).order("created_at",{ascending:false}).limit(200)]);
+  await cargarMat();window._invAll=inv.error?[]:inv.data;window._inv=window._invAll.filter(h=>h.estado!=="devuelto_prov");window._hmap={};window._inv.forEach(h=>window._hmap[h.id]=h.nombre);await loadASol();aHSet(_bc.herr>0?"sol":"almacen");
+  const m=mov.error?[]:mov.data;
+  $("#amov").innerHTML=m.length?m.map(x=>`<div class="row"><div class="t">${esc(up(window._hmap[x.herramienta_id]||x.herramienta_nombre||"herr #"+x.herramienta_id))} — ${movLabel(x.tipo)}</div><div class="m">${esc(condMap[x.trabajador_id]||"—")}${x.obra?" · "+esc(x.obra):""}${x.nota?" · "+esc(x.nota):""}</div><div class="d">${fmt(x.created_at)}</div></div>`).join(""):'<p class="empty">Sin movimientos todavía.</p>';
+}
+function aHSet(s){aHSub=s;admRepairId=null;aObra=null;moveId=null;admAsigId=null;matAddOpen=false;invReset();const map={almacen:"ia",obra:"io",reparacion:"ir",baja:"ib",sol:"is",alq:"ial"};["ia","io","ir","ib","is","ial"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===map[s]);});rInv();}
+window.aHSet=aHSet;
+function movLabel(t){return t==="coger"?"Cogida":t==="devolver"?"Devuelta":t==="averia"?"Enviada a reparación":t==="reparada"?"Reparada":t==="baja"?"Dada de baja":t==="cambio_obra"?"Cambio de obra":t==="devuelta_proveedor"?"Devuelta al proveedor":esc(t);}
+async function refreshInv(){const inv=await db.from("herramientas").select("*").order("nombre");await cargarMat();window._invAll=inv.error?[]:inv.data;window._inv=window._invAll.filter(h=>h.estado!=="devuelto_prov");window._hmap={};window._inv.forEach(h=>window._hmap[h.id]=h.nombre);rInv();}
+window.refreshInv=refreshInv;
+async function loadASol(){const s=await db.from("herramienta_solicitudes").select("*").order("created_at",{ascending:false}).limit(200);window._asol=s.error?[]:s.data;}
+function renderASol(body){
+  const sol=window._asol||[],inv=window._inv||[];
+  const pend=sol.filter(s=>s.estado==="pendiente"),vald=sol.filter(s=>s.estado==="validada"),resto=sol.filter(s=>s.estado!=="pendiente"&&s.estado!=="validada").slice(0,30);
+  const disp=s=>inv.filter(h=>h.nombre===s.tipo_nombre&&h.estado==="disponible").length;
+  const info=s=>`<div class="m">Obra: ${esc(s.obra||"—")} · Pide: ${esc(condMap[s.trabajador_id]||"—")}${s.nota?" · "+esc(s.nota):""}</div>`;
+  let html=`<p class="count">Pendientes de validar (${pend.length})</p>`;
+  html+=pend.length?pend.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Disponibles: ${disp(s)} · ${fmt(s.created_at)}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="validarSol(${s.id})">✔ Validar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarASol(${s.id})">Rechazar</button></div></div>`).join(""):'<p class="empty">No hay solicitudes por validar.</p>';
+  html+=`<p class="count">Validadas · por preparar (${vald.length})</p>`;
+  html+=vald.length?vald.map(s=>{const a=disp(s);return `<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div>${info(s)}<div class="d">Validada ${fmt(s.validada_at)}${s.validada_por?" por "+esc(s.validada_por):""} · Disponibles: ${a}</div><button class="rowbtn grn" style="width:100%" ${a?"":"disabled"} onclick="asignarASol(${s.id})">📦 Asignar a la obra (enviada)</button></div>`;}).join(""):'<p class="empty">Nada por preparar.</p>';
+  if(resto.length)html+=`<p class="count">Histórico</p>`+resto.map(s=>`<div class="row"><div class="t">${esc(up(s.tipo_nombre||"—"))} ${solEstado(s.estado)}</div><div class="m">Obra: ${esc(s.obra||"—")} · ${esc(condMap[s.trabajador_id]||"—")}</div></div>`).join("");
+  body.innerHTML=html;
+}
+async function asignarASol(id){
+  const sol=(window._asol||[]).find(x=>x.id===id);if(!sol)return;
+  const unit=(window._inv||[]).find(h=>h.nombre===sol.tipo_nombre&&h.estado==="disponible");
+  if(!unit)return msg("#hErr","No hay unidades disponibles de "+sol.tipo_nombre+".",true);
+  const r1=await db.from("herramientas").update({estado:"en_uso",obra_actual:sol.obra,responsable_id:sol.trabajador_id}).eq("id",unit.id);
+  if(r1.error)return msg("#hErr",r1.error.message,true);
+  await db.from("herramientas_mov").insert({herramienta_id:unit.id,trabajador_id:sol.trabajador_id,tipo:"coger",obra:sol.obra});
+  await db.from("herramienta_solicitudes").update({estado:"asignada",resuelta_at:new Date().toISOString(),herramienta_id:unit.id}).eq("id",id);
+  await loadASol();msg("#hOk","✅ Asignada a "+sol.obra+".");await refreshInv();
+}
+window.asignarASol=asignarASol;
+async function rechazarASol(id){const r=await db.from("herramienta_solicitudes").update({estado:"rechazada",resuelta_at:new Date().toISOString()}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);await loadASol();msg("#hOk","Solicitud rechazada.");rInv();}
+window.rechazarASol=rechazarASol;
+function rInv(){applyBadges();
+  const body=$("#ahbody");if(!body)return;
+  if(aHSub==="sol"){renderASol(body);return;}
+  if(aHSub==="alq"){renderAlq(body);return;}
+  const q=(document.getElementById("ahfil")?.value||"").toLowerCase();
+  const match=h=>!q||((h.nombre+" "+(h.codigo||"")+" "+(h.marca||"")+" "+(h.num_serie||"")).toLowerCase().includes(q));
+  let list=(window._inv||[]).filter(match);
+  if(aHSub==="almacen"){
+    if(q){
+      body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+(list.length?list.map(invUnitCard).join(""):'<p class="empty">Sin resultados.</p>');
+    }else{
+      renderInv(body);
+    }
+  }else if(aHSub==="obra"){
+    list=list.filter(h=>h.estado==="en_uso");
+    const g=agruparObra(list);
+    const fila=h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${q?" · "+esc(h.obra_actual||""):""}</div>${admAcciones(h)}</div>`;
+    if(q){body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+list.map(fila).join("");}
+    else if(!aObra){body.innerHTML=obraTiles(g);}
+    else{const l=g[aObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(aObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(aObra);}
+  }else if(aHSub==="reparacion"){
+    list=list.filter(h=>h.estado==="reparacion");
+    body.innerHTML=`<p class="count">${list.length} en reparación</p>`+(list.length?list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}${h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:""}<div class="d">Reportada por: ${esc(condMap[h.responsable_id]||"—")}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="admReparada(${h.id})">Marcar reparada</button><button class="rowbtn" style="flex:1" onclick="admBaja(${h.id})">Dar de baja</button></div></div>`).join(""):'<p class="empty">Nada en reparación.</p>');
+  }else{
+    list=list.filter(h=>h.estado==="baja");
+    body.innerHTML=`<p class="count">${list.length} de baja</p>`+(list.length?list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}<button class="rowbtn" onclick="admReparada(${h.id})">Reactivar al almacén</button></div>`).join(""):'<p class="empty">Ninguna herramienta de baja.</p>');
+  }
+}
+window.rInv=rInv;
+async function admReparada(id){const r=await db.from("herramientas").update({estado:"disponible",responsable_id:null,obra_actual:null,nota_reparacion:null}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,tipo:"reparada"});msg("#hOk","✅ Reparada y de vuelta al almacén.");await refreshInv();}
+window.admReparada=admReparada;
+async function admBaja(id){const r=await db.from("herramientas").update({estado:"baja",responsable_id:null,obra_actual:null,nota_reparacion:null}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,tipo:"baja"});msg("#hOk","Herramienta dada de baja.");await refreshInv();}
+window.admBaja=admBaja;
+async function admDevolver(id){const r=await db.from("herramientas").update({estado:"disponible",responsable_id:null,obra_actual:null}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,tipo:"devolver"});msg("#hOk","✅ Devuelta al almacén.");await refreshInv();}
+window.admDevolver=admDevolver;
+async function admAveria(id){const nota=($("#arep"+id)?.value||"").trim();if(!nota){flashInput("arep"+id);return msg("#hErr","Explica el motivo antes de enviar a reparación.",true);}const r=await db.from("herramientas").update({estado:"reparacion",responsable_id:null,obra_actual:null,nota_reparacion:nota}).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);await db.from("herramientas_mov").insert({herramienta_id:id,tipo:"averia",nota});admRepairId=null;msg("#hOk","🔧 Enviada a reparación.");await refreshInv();}
+window.admAveria=admAveria;
+
+/* HERRAMIENTAS — inventario agrupado y editable (admin) */
+let invFam=null, invTipo=null, invEditId=null, invAddOpen=false, invDelId=null;
+function invReset(){invFam=null;invTipo=null;invEditId=null;invAddOpen=false;invDelId=null;}
+function openInvFam(enc){invFam=decodeURIComponent(enc);invTipo=null;invEditId=null;invDelId=null;rInv();}
+window.openInvFam=openInvFam;
+function openInvTipo(enc){invTipo=decodeURIComponent(enc);invEditId=null;invDelId=null;rInv();}
+window.openInvTipo=openInvTipo;
+function invBackFam(){invFam=null;invTipo=null;invEditId=null;invDelId=null;rInv();}
+window.invBackFam=invBackFam;
+function invBackTipo(){invTipo=null;invEditId=null;invDelId=null;rInv();}
+window.invBackTipo=invBackTipo;
+function toggleInvAdd(){invAddOpen=!invAddOpen;rInv();}
+window.toggleInvAdd=toggleInvAdd;
+function setInvEdit(id){invEditId=id;invDelId=null;rInv();}
+window.setInvEdit=setInvEdit;
+function setInvDel(id){invDelId=id;rInv();}
+window.setInvDel=setInvDel;
+function famOptions(sel){const fams=[...new Set((window._inv||[]).map(familiaDe))].sort();return fams.map(f=>`<option value="${esc(f)}"${f===sel?" selected":""}>${esc(f)}</option>`).join("");}
+function invFamSelChange(){const s=$("#iaFamSel"),n=$("#iaFamNew");if(n)n.style.display=(s&&s.value==="__new")?"block":"none";}
+window.invFamSelChange=invFamSelChange;
+function invAddForm(){
+  const hayFam=[...new Set((window._inv||[]).map(familiaDe))].length>0;
+  return `<div class="row" style="background:#faf6f2;border-radius:8px;padding:12px;margin-bottom:12px"><div class="t">Añadir herramienta</div><div style="margin-top:8px"><input id="iaNom" placeholder="Nombre / tipo (ej. Taladro percutor, Andamio)" style="width:100%;font-size:14px;padding:11px"></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><select id="iaFamSel" onchange="invFamSelChange()" style="flex:1;min-width:150px;font-size:14px;padding:11px">${famOptions(invFam||"")}<option value="__new">➕ Nueva familia…</option></select><input id="iaFamNew" placeholder="Nueva familia (ej. Andamios)" style="flex:1;min-width:150px;font-size:14px;padding:11px;display:${hayFam?"none":"block"}"></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="iaCod" placeholder="Código / QR (opcional)" style="flex:1;min-width:120px;font-size:14px;padding:11px"><input id="iaMar" placeholder="Marca (opcional)" style="flex:1;min-width:120px;font-size:14px;padding:11px"></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="iaSerie" placeholder="Nº de serie (opcional)" style="flex:2;min-width:120px;font-size:14px;padding:11px"><input id="iaCant" type="number" min="1" value="1" title="Nº de unidades" style="width:90px;font-size:14px;padding:11px"></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;text-transform:none;font-size:13px"><input type="checkbox" id="iaAlq" style="width:auto" onchange="document.getElementById('iaAlqBox').style.display=this.checked?'block':'none'"> Es maquinaria <b>alquilada</b> a un externo</label><div id="iaAlqBox" style="display:none">${alqCampos("ia","",{})}</div><p class="hint" style="margin:8px 0 0">Nº de unidades: crea varias de golpe. Con código, se numeran (código-1, código-2…).</p><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="toggleInvAdd()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="addHerr()">Guardar</button></div></div>`;
+}
+async function addHerr(){
+  const nom=($("#iaNom")?.value||"").trim();if(!nom){flashInput("iaNom");return msg("#hErr","Pon el nombre de la herramienta.",true);}
+  let fam=($("#iaFamSel")?.value||"");if(fam==="__new"||!fam)fam=($("#iaFamNew")?.value||"").trim();
+  const cod=($("#iaCod")?.value||"").trim(),mar=($("#iaMar")?.value||"").trim(),serie=($("#iaSerie")?.value||"").trim();
+  const cant=Math.max(1,parseInt($("#iaCant")?.value||"1",10)||1);
+  const rows=[];for(let i=0;i<cant;i++){rows.push({nombre:nom,categoria:fam||null,codigo:(cant>1&&cod)?(cod+"-"+(i+1)):(cod||null),marca:mar||null,num_serie:serie||null,estado:"disponible",...alqDatos("ia","")});}
+  const r=await db.from("herramientas").insert(rows);if(r.error)return msg("#hErr",r.error.message,true);
+  invAddOpen=false;if(fam)invFam=fam;msg("#hOk","✅ "+cant+" unidad"+(cant>1?"es":"")+" añadida"+(cant>1?"s":"")+".");await refreshInv();
+}
+window.addHerr=addHerr;
+function invEditForm(h){
+  return `<div style="margin-top:9px;border-top:1px dashed var(--line);padding-top:9px"><input id="ieNom${h.id}" value="${esc(h.nombre||"")}" placeholder="Nombre / tipo" style="width:100%;font-size:14px;padding:10px"><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="ieFam${h.id}" style="flex:1;min-width:130px;font-size:14px;padding:10px">${famOptions(familiaDe(h))}</select><select id="ieEst${h.id}" style="flex:1;min-width:130px;font-size:14px;padding:10px">${["disponible","en_uso","reparacion","baja"].map(e=>`<option value="${e}"${h.estado===e?" selected":""}>${e}</option>`).join("")}</select></div><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="ieCod${h.id}" value="${esc(h.codigo||"")}" placeholder="Código" style="flex:1;min-width:110px;font-size:14px;padding:10px"><input id="ieMar${h.id}" value="${esc(h.marca||"")}" placeholder="Marca" style="flex:1;min-width:110px;font-size:14px;padding:10px"></div><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="ieSerie${h.id}" value="${esc(h.num_serie||"")}" placeholder="Nº serie" style="flex:1;min-width:110px;font-size:14px;padding:10px"><input id="ieFoto${h.id}" value="${esc(h.foto_url||"")}" placeholder="URL foto (opcional)" style="flex:2;min-width:110px;font-size:14px;padding:10px"></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;text-transform:none;font-size:13px"><input type="checkbox" id="ieAlq${h.id}" style="width:auto" ${h.alquilada?"checked":""} onchange="document.getElementById('ieAlqBox${h.id}').style.display=this.checked?'block':'none'"> Alquilada a un externo</label><div id="ieAlqBox${h.id}" style="display:${h.alquilada?"block":"none"}">${alqCampos("ie",h.id,h)}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setInvEdit(null)">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="saveHerr(${h.id})">Guardar cambios</button></div></div>`;
+}
+async function saveHerr(id){
+  const g=s=>($("#"+s+id)?.value||"").trim();
+  const nombre=g("ieNom");if(!nombre){flashInput("ieNom"+id);return msg("#hErr","El nombre no puede quedar vacío.",true);}
+  const upd={nombre:nombre,categoria:g("ieFam")||null,estado:g("ieEst")||"disponible",codigo:g("ieCod")||null,marca:g("ieMar")||null,num_serie:g("ieSerie")||null,foto_url:g("ieFoto")||null,...alqDatos("ie",id)};
+  const r=await db.from("herramientas").update(upd).eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);
+  invEditId=null;msg("#hOk","✅ Cambios guardados.");await refreshInv();
+}
+window.saveHerr=saveHerr;
+async function delHerr(id){const r=await db.from("herramientas").delete().eq("id",id);if(r.error)return msg("#hErr",r.error.message,true);invDelId=null;msg("#hOk","Herramienta borrada (su historial se conserva en la auditoría).");await refreshInv();}
+window.delHerr=delHerr;
+function invUnitCard(h){
+  const meta=`<div class="m">${esc(h.codigo||"sin código")}${h.marca?" · "+esc(h.marca):""}${h.num_serie?" · nº "+esc(h.num_serie):""}</div>`;
+  const con=h.estado==="en_uso"?`<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${h.obra_actual?" · "+esc(h.obra_actual):""}</div>`:(h.estado==="reparacion"&&h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:"");
+  let foot;
+  if(invEditId===h.id)foot=invEditForm(h);
+  else if(invDelId===h.id)foot=`<div style="display:flex;gap:8px;margin-top:8px;align-items:center"><span class="d" style="flex:1">¿Borrar para siempre?</span><button class="rowbtn" style="flex:1" onclick="setInvDel(null)">No</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="delHerr(${h.id})">Sí, borrar</button></div>`;
+  else foot=admAcciones(h)+`<div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="setInvEdit(${h.id})">✎ Editar</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="setInvDel(${h.id})">Borrar</button></div>`;
+  return `<div class="row"><div class="t">${esc(up(h.codigo||h.nombre))} ${estBadge(h.estado)}</div>${meta}${herrInfo(h)}${con}${foot}</div>`;
+}
+function renderInv(body){
+  const all=window._inv||[];
+  const addBtn=`<button class="rowbtn blue" style="width:100%;margin-bottom:10px" onclick="toggleInvAdd()">${invAddOpen?"✕ Cerrar":"➕ Añadir herramienta"}</button>`;
+  const addForm=invAddOpen?invAddForm():"";
+  if(!invFam){
+    const fam={};all.forEach(h=>{const f=familiaDe(h);fam[f]=(fam[f]||0)+1;});
+    const fams=Object.keys(fam).sort();
+    const tiles=fams.length?`<div class="tilegrid">`+fams.map(f=>`<button class="tile" onclick="openInvFam('${encodeURIComponent(f)}')"><div class="tn">${esc(up(f))}</div><div class="tc">${fam[f]} ud${fam[f]>1?"s":""}</div></button>`).join("")+`</div>`:'<p class="empty">No hay herramientas todavía. Añade la primera.</p>';
+    body.innerHTML=addBtn+addForm+`<p class="count">${fams.length} familia${fams.length!==1?"s":""} · ${all.length} unidades</p>`+tiles;
+  }else if(!invTipo){
+    const inFam=all.filter(h=>familiaDe(h)===invFam);
+    const tp={};inFam.forEach(h=>{tp[h.nombre]=(tp[h.nombre]||0)+1;});
+    const tipos=Object.keys(tp).sort();
+    body.innerHTML=addBtn+addForm+backBar("Volver a familias","invBackFam()")+`<div class="crumb">${esc(up(invFam))} · ${inFam.length} unidad${inFam.length!==1?"es":""}</div>`+(tipos.length?`<div class="tilegrid">`+tipos.map(n=>`<button class="tile" onclick="openInvTipo('${encodeURIComponent(n)}')"><div class="tn">${esc(up(n))}</div><div class="tc">${tp[n]} ud${tp[n]>1?"s":""}</div></button>`).join("")+`</div>`:'<p class="empty">Sin unidades en esta familia.</p>');
+  }else{
+    const units=all.filter(h=>familiaDe(h)===invFam&&h.nombre===invTipo).sort((a,b)=>(a.codigo||"").localeCompare(b.codigo||""));
+    body.innerHTML=addBtn+addForm+backBar("Volver a "+invFam,"invBackTipo()")+`<div class="crumb">${esc(up(invTipo))} · ${units.length} unidad${units.length!==1?"es":""}</div>`+(units.length?units.map(invUnitCard).join(""):'<p class="empty">Sin unidades.</p>');
+  }
+}
+
+/* EPIS Y ROPA (admin) */
+let aESub="solicitudes";
+async function aEpi(){
+  $("#app").innerHTML=`<div class="card"><h2>EPIs y ropa</h2><div class="subtabs"><button id="eas" onclick="aESet('solicitudes')">Solicitudes</button><button id="eastk" onclick="aESet('stock')">Stock</button><button id="eadoc" onclick="aESet('doc')">Entregas</button></div><div id="aebody"><p class="empty">Cargando…</p></div><div id="eOk" class="ok"></div><div id="eErr" class="error"></div></div>`;
+  await refreshAEpi();aESet("solicitudes");
+}
+async function refreshAEpi(){
+  const [c,s]=await Promise.all([
+    db.from("epis").select("*").order("nombre"),
+    db.from("epi_solicitudes").select("*").eq("archivado",false).order("created_at",{ascending:false}).limit(300)
+  ]);
+  window._epiCat=c.error?[]:c.data; window._epiSol=s.error?[]:s.data;
+  window._epiMap={};window._epiCat.forEach(x=>window._epiMap[x.id]=x);
+  renderAEpi();
+}
+function aESet(s){aESub=s;["eas","eastk","eadoc"].forEach(id=>{const b=$("#"+id);if(b)b.classList.toggle("active",id===(s==="solicitudes"?"eas":s==="stock"?"eastk":"eadoc"));});renderAEpi();}
+window.aESet=aESet;
+function renderAEpi(){applyBadges();
+  const body=$("#aebody");if(!body)return;
+  const cat=window._epiCat||[], sol=window._epiSol||[], map=window._epiMap||{};
+  const solNom=s=>s.epi_id?(map[s.epi_id]?map[s.epi_id].nombre:"EPI #"+s.epi_id):(s.nota||"Solicitud especial");
+  if(aESub==="solicitudes"){
+    const pend=sol.filter(s=>s.estado==="solicitado"), entr=sol.filter(s=>s.estado==="entregado");
+    let html=`<p class="count">Pendientes de entregar (${pend.length})</p>`;
+    html+=pend.length?pend.map(s=>{const it=map[s.epi_id];const esp=!s.epi_id;return `<div class="row"><div class="t">${esc(condMap[s.trabajador_id]||"—")} → ${esc(up(solNom(s)))} ${esp?'<span class="badge b-zona">Especial</span>':''}</div><div class="m">${s.cantidad>1?s.cantidad+" uds":"1 ud"}${s.talla?" · talla "+esc(s.talla):""}${it&&!esp?" · stock "+totalStock(it):""}</div><div class="d">Solicitado: ${fmt(s.fecha_solicitud||s.created_at)}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="entregarEpi(${s.id})">Marcar entregado</button><button class="rowbtn" style="flex:1;background:var(--red);color:#fff" onclick="rechazarEpi(${s.id})">Rechazar</button></div></div>`;}).join(""):'<p class="empty">No hay solicitudes pendientes.</p>';
+    html+=`<p class="count">Entregados · esperando firma (${entr.length})</p>`;
+    html+=entr.length?entr.map(s=>{const esp=!s.epi_id;return `<div class="row"><div class="t">${esc(condMap[s.trabajador_id]||"—")} → ${esc(up(solNom(s)))} ${esp?'<span class="badge b-zona">Especial</span> ':''}<span class="badge b-zona">Por firmar</span></div><div class="m">${s.cantidad>1?s.cantidad+" uds":"1 ud"}${s.talla?" · talla "+esc(s.talla):""}</div><div class="d">Entregado: ${fmt(s.fecha_entrega)}</div></div>`;}).join(""):'<p class="empty">Nada pendiente de firma.</p>';
+    body.innerHTML=html;
+  }else if(aESub==="stock"){
+    let html=`<div class="row" style="background:#faf6f2;border-radius:8px;padding:12px"><div class="t">Añadir artículo</div><div style="display:flex;gap:8px;margin-top:8px"><input id="newNom" placeholder="Nombre (ej. Guantes soldar)" style="flex:2;font-size:14px;padding:11px"><input id="newStk" type="number" min="0" value="0" placeholder="Stock" style="width:80px;font-size:14px;padding:11px"></div><div style="display:flex;gap:8px;margin-top:8px"><select id="newGru" style="flex:1;font-size:14px;padding:11px"><option value="Guantes">Guantes</option><option value="Ropa">Ropa</option><option value="EPIs" selected>EPIs</option><option value="Herramienta">Herramienta</option></select><input id="newTal" placeholder="Tallas por coma (ej. M,L,XL)" style="flex:2;font-size:14px;padding:11px"></div><button class="rowbtn blue" style="margin-top:8px" onclick="addEpi()">Añadir artículo</button><p class="hint" style="margin:8px 0 0">Si pones tallas, podrás fijar el stock de cada talla por separado.</p></div>`;
+    const grupos=[...new Set(cat.map(grupoEpi))].sort(gruposOrden);
+    grupos.forEach(k=>{
+      const list=cat.filter(x=>grupoEpi(x)===k);
+      html+=`<p class="count">${esc(k)}</p>`+list.map(it=>{
+        const tl=tallasEpi(it);const sm=stockMap(it);let ctrl;
+        if(tl.length){
+          ctrl=`<div class="m">total en stock: <b>${totalStock(it)}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">`+tl.map((t,i)=>`<div style="display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:4px 7px"><span style="font-size:12px;font-weight:800">${esc(t)}</span><input id="st_${it.id}_${i}" type="number" min="0" value="${sm[t]!=null?sm[t]:0}" style="width:54px;font-size:13px;padding:6px"></div>`).join("")+`</div><button class="rowbtn blue" style="margin-top:8px" onclick="setStockTallas(${it.id})">Guardar stock por talla</button><div style="display:flex;gap:8px;margin-top:6px"><input id="settal${it.id}" placeholder="Tallas por coma" value="${esc(it.tallas||tl.join(','))}" style="flex:1;font-size:13px;padding:9px"><button class="rowbtn" onclick="setTallas(${it.id})">Guardar tallas</button></div>`;
+        }else{
+          ctrl=`<div class="m">stock actual: <b>${it.stock}</b></div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="rowbtn" onclick="stockEpi(${it.id},-1)">−1</button><button class="rowbtn" onclick="stockEpi(${it.id},1)">+1</button><input id="setstk${it.id}" type="number" min="0" placeholder="fijar" style="width:72px;font-size:14px;padding:9px"><button class="rowbtn" onclick="setStock(${it.id})">Fijar</button></div><div style="display:flex;gap:8px;margin-top:6px"><input id="settal${it.id}" placeholder="Tallas por coma (crea tallas)" style="flex:1;font-size:13px;padding:9px"><button class="rowbtn" onclick="setTallas(${it.id})">Guardar tallas</button></div>`;
+        }
+        return `<div class="row"><div class="t">${esc(up(it.nombre))}${it.activo===false?' <span class="badge b-rep">Inactivo</span>':""}</div>${epiFotoBox(it,true)}${ctrl}</div>`;
+      }).join("");
+    });
+    body.innerHTML=html;
+  }else{
+    const firm=sol.filter(s=>s.estado==="firmado");
+    body.innerHTML=archBox('epi')+`<p class="hint" style="margin-bottom:8px">Comprobante de recepción de EPI firmado por cada trabajador (documentación para la empresa).</p><p class="count">Firmadas (${firm.length})</p>`+(firm.length?firm.map(s=>{const esp=!s.epi_id;return `<div class="row"><div class="t">${esc(condMap[s.trabajador_id]||"—")} — ${esc(up(solNom(s)))} ${esp?'<span class="badge b-zona">Especial</span> ':''}<span class="badge b-ok">Firmado</span></div><div class="m">${s.cantidad>1?s.cantidad+" uds":"1 ud"}${s.talla?" · talla "+esc(s.talla):""}</div><div class="d">Entregado: ${fmt(s.fecha_entrega)} · Firmado: ${fmt(s.fecha_firma)}</div>${s.firma?`<img src="${s.firma}" alt="firma" style="margin-top:6px;max-width:240px;width:100%;border:1px solid var(--line);border-radius:6px;background:#fff">`:""}</div>`;}).join(""):'<p class="empty">Aún no hay entregas firmadas.</p>');
+  }
+}
+async function entregarEpi(id){
+  const s=(window._epiSol||[]).find(x=>x.id===id);if(!s)return;
+  const it=(window._epiMap||{})[s.epi_id];
+  if(it){
+    const m=stockMap(it);const cant=s.cantidad||1;
+    if(s.talla&&m[s.talla]!=null){m[s.talla]=Math.max(0,(parseInt(m[s.talla],10)||0)-cant);const total=Object.keys(m).reduce((a,k)=>a+(parseInt(m[k],10)||0),0);await db.from("epis").update({stock_tallas:m,stock:total}).eq("id",it.id);}
+    else{const nuevo=Math.max(0,(it.stock||0)-cant);await db.from("epis").update({stock:nuevo}).eq("id",it.id);}
+  }
+  const r=await db.from("epi_solicitudes").update({estado:"entregado",fecha_entrega:new Date().toISOString()}).eq("id",id);
+  if(r.error)return msg("#eErr",r.error.message,true);
+  msg("#eOk","✅ Marcado como entregado. El trabajador debe firmar la recepción.");await refreshAEpi();
+}
+window.entregarEpi=entregarEpi;
+async function rechazarEpi(id){const r=await db.from("epi_solicitudes").update({estado:"rechazado"}).eq("id",id);if(r.error)return msg("#eErr",r.error.message,true);msg("#eOk","Solicitud rechazada.");await refreshAEpi();}
+window.rechazarEpi=rechazarEpi;
+async function addEpi(){
+  const nom=($("#newNom")?.value||"").trim();if(!nom){flashInput("newNom");return;}
+  const gru=$("#newGru")?.value||"EPIs";
+  const tal=($("#newTal")?.value||"").trim();
+  const stk=Math.max(0,parseInt($("#newStk")?.value||"0",10)||0);
+  const cat=gru==="Ropa"?"ropa":"epi";
+  const r=await db.from("epis").insert({nombre:nom,categoria:cat,grupo:gru,tallas:tal||null,stock:stk,activo:true});
+  if(r.error)return msg("#eErr",r.error.message,true);
+  msg("#eOk","✅ Artículo añadido.");await refreshAEpi();
+}
+window.addEpi=addEpi;
+async function stockEpi(id,delta){const it=(window._epiMap||{})[id];if(!it)return;const nuevo=Math.max(0,(it.stock||0)+delta);const r=await db.from("epis").update({stock:nuevo}).eq("id",id);if(r.error)return msg("#eErr",r.error.message,true);await refreshAEpi();}
+window.stockEpi=stockEpi;
+async function setStock(id){const v=parseInt($("#setstk"+id)?.value,10);if(isNaN(v)||v<0)return;const r=await db.from("epis").update({stock:v}).eq("id",id);if(r.error)return msg("#eErr",r.error.message,true);msg("#eOk","Stock actualizado.");await refreshAEpi();}
+window.setStock=setStock;
+async function setTallas(id){const v=($("#settal"+id)?.value||"").trim();const r=await db.from("epis").update({tallas:v||null}).eq("id",id);if(r.error)return msg("#eErr",r.error.message,true);msg("#eOk","Tallas actualizadas.");await refreshAEpi();}
+window.setTallas=setTallas;
+async function setStockTallas(id){const it=(window._epiMap||{})[id];if(!it)return;const tl=tallasEpi(it);const m={};tl.forEach((t,i)=>{const el=document.getElementById("st_"+id+"_"+i);const v=el?parseInt(el.value,10):0;m[t]=(isNaN(v)||v<0)?0:v;});const total=Object.keys(m).reduce((a,k)=>a+m[k],0);const r=await db.from("epis").update({stock_tallas:m,stock:total}).eq("id",id);if(r.error)return msg("#eErr",r.error.message,true);msg("#eOk","Stock por talla guardado.");await refreshAEpi();}
+window.setStockTallas=setStockTallas;
+
+function flashInput(id){const el=document.getElementById(id);if(!el)return;el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");try{el.focus();}catch(e){}setTimeout(()=>el.classList.remove("flash"),900);}
+function msg(sel,text,isErr){const e=$(sel);if(!e)return;e.textContent=text;e.style.display="block";if(!isErr){setTimeout(()=>e.style.display="none",2600);refreshBadges();}}
+
+/* ARCHIVAR HISTORIAL (no borra: oculta de la app y sigue en informes) */
+function primeroMes(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";}
+function archBox(sec){return `<div class="archbox"><span>Archivar lo anterior al</span><input type="date" id="arch_${sec}" value="${primeroMes()}"><button class="rowbtn" onclick="archivar('${sec}',this)">🗄 Archivar</button></div><p class="hint" style="margin-top:-4px">Lo archivado deja de verse aquí, pero se conserva y sigue saliendo en los Informes.</p>`;}
+async function archivar(sec,btn){
+  const v=$("#arch_"+sec)?.value;if(!v)return;
+  if(!btn.dataset.ok){btn.dataset.ok="1";btn.textContent="¿Seguro? Pulsa otra vez";setTimeout(()=>{btn.dataset.ok="";btn.textContent="🗄 Archivar";},5000);return;}
+  btn.disabled=true;const lim=new Date(v+"T00:00:00").toISOString();
+  let q;
+  if(sec==="fic")q=db.from("fichajes").update({archivado:true}).lt("created_at",lim).eq("archivado",false);
+  else if(sec==="veh")q=db.from("registros").update({archivado:true}).lt("created_at",lim).not("fecha_devolucion","is",null).eq("archivado",false);
+  else if(sec==="herr")q=db.from("herramientas_mov").update({archivado:true}).lt("created_at",lim).eq("archivado",false);
+  else q=db.from("epi_solicitudes").update({archivado:true}).lt("created_at",lim).in("estado",["firmado","rechazado"]).eq("archivado",false);
+  const r=await q.select("id");btn.disabled=false;
+  if(r.error){btn.textContent="Error: "+r.error.message;return;}
+  const n=(r.data||[]).length;
+  if(sec==="fic")aFic();else if(sec==="veh")aVeh();else if(sec==="herr")aHerr();else{await refreshAEpi();aESet("doc");}
+  setTimeout(()=>{const m=$("#hOk")||$("#eOk")||$("#vacOk");if(m){m.textContent="🗄 "+n+" registros archivados.";m.style.display="block";setTimeout(()=>m.style.display="none",3000);}},800);
+}
+window.archivar=archivar;
+
+/* INFORMES MENSUALES (PDF / Excel) */
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function mesAnterior(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function fDia(ts){return ts?new Date(ts).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";}
+function fHora(ts){return ts?new Date(ts).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"";}
+function fDur(ms){if(!ms||ms<0)return "";const m=Math.round(ms/60000);return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";}
+function aInf(){
+  const lim=adminRol==="herr";const ma=mesAnterior();const [y,m]=ma.split("-");
+  $("#app").innerHTML=`<div class="card"><h2>Informe mensual</h2><p class="hint">Por defecto sale el <b>mes anterior (${MESES[+m-1]} ${y})</b>, listo para imprimir o descargar. Incluye también lo archivado.</p><label>Mes</label><input type="month" id="infMes" value="${ma}" onchange="cargarInf()"><div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">${lim?'':'<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="infFic" checked style="width:auto" onchange="pintarInf()"> Fichajes y vacaciones</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="infVeh" checked style="width:auto" onchange="pintarInf()"> Vehículos</label>'}<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="infHerr" checked style="width:auto" onchange="pintarInf()"> Herramientas</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="infEpi" checked style="width:auto" onchange="pintarInf()"> EPIs</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="infAlq" checked style="width:auto" onchange="pintarInf()"> Alquileres</label></div><div style="display:flex;gap:8px"><button class="rowbtn blue" style="flex:1" onclick="imprimirInf()">🖨 PDF / Imprimir</button><button class="rowbtn grn" style="flex:1" onclick="excelInf()">📥 Excel</button></div><div id="infMsg" class="hint" style="margin-top:8px"></div></div><div class="card"><div id="infPrev" class="rep repwrap"><p class="empty">Cargando…</p></div></div>`;
+  cargarInf();
+}
+window.aInf=aInf;
+async function cargarInf(){
+  const v=$("#infMes")?.value;if(!v)return;const [y,m]=v.split("-").map(Number);
+  const ini=new Date(y,m-1,1),fin=new Date(y,m,1);const a=ini.toISOString(),b=fin.toISOString();
+  const dIni=v+"-01",dFin=fin.getFullYear()+"-"+String(fin.getMonth()+1).padStart(2,"0")+"-01";
+  $("#infPrev").innerHTML='<p class="empty">Cargando…</p>';
+  const lim=adminRol==="herr";
+  const [fic,veh,mov,e1,e2,vac,hs,ep]=await Promise.all([
+    lim?{data:[]}:db.from("fichajes").select("*").gte("created_at",a).lt("created_at",b).order("created_at"),
+    lim?{data:[]}:db.from("registros").select("*").gte("created_at",a).lt("created_at",b).order("created_at"),
+    db.from("herramientas_mov").select("*").gte("created_at",a).lt("created_at",b).order("created_at"),
+    db.from("epi_solicitudes").select("id,epi_id,trabajador_id,cantidad,talla,estado,nota,fecha_solicitud,fecha_entrega,fecha_firma,created_at").gte("created_at",a).lt("created_at",b),
+    db.from("epi_solicitudes").select("id,epi_id,trabajador_id,cantidad,talla,estado,nota,fecha_solicitud,fecha_entrega,fecha_firma,created_at").gte("fecha_entrega",a).lt("fecha_entrega",b),
+    lim?{data:[]}:db.from("vacaciones").select("*").eq("estado","aprobada").lt("fecha_inicio",dFin).gte("fecha_fin",dIni).order("fecha_inicio"),
+    db.from("herramientas").select("id,nombre,codigo"),
+    db.from("epis").select("id,nombre")
+  ]);
+  const err=[fic,veh,mov,e1,e2,vac,hs,ep].find(r=>r&&r.error);if(err){$("#infPrev").innerHTML='<p class="empty">'+esc(err.error.message)+'</p>';return;}
+  const hm={};(hs.data||[]).forEach(h=>hm[h.id]=h.nombre+(h.codigo?" ("+h.codigo+")":""));
+  const em={};(ep.data||[]).forEach(x=>em[x.id]=x.nombre);
+  const epiU={};[...(e1.data||[]),...(e2.data||[])].forEach(x=>epiU[x.id]=x);
+  const al=await db.from("herramientas").select("nombre,codigo,proveedor,contrato_ref,alquiler_inicio,alquiler_fin,alquiler_devuelto_at,precio_dia,obra_actual,estado").eq("alquilada",true);
+  window._inf={alq:al.error?[]:al.data,ini,fin,mes:v,titulo:MESES[m-1]+" "+y,fic:fic.data||[],veh:veh.data||[],mov:mov.data||[],epi:Object.values(epiU).sort((p,q)=>String(p.created_at).localeCompare(String(q.created_at))),vac:vac.data||[],hm,em};
+  pintarInf();
+}
+window.cargarInf=cargarInf;
+function infFichajes(fic){
+  const por={};fic.forEach(f=>{(por[f.trabajador_id]=por[f.trabajador_id]||[]).push(f);});
+  const res=[],det=[];
+  Object.keys(por).sort((x,y)=>(condMap[x]||"").localeCompare(condMap[y]||"")).forEach(tid=>{
+    const n=condMap[tid]||("#"+tid);const list=por[tid];const dias={};
+    list.forEach(f=>{const k=fDia(f.created_at);(dias[k]=dias[k]||[]).push(f);});
+    let tot=0,inc=0;
+    Object.keys(dias).forEach(k=>{
+      const l=dias[k];let i=0;
+      while(i<l.length){const f=l[i];
+        if(f.tipo==="entrada"){const s=l[i+1]&&l[i+1].tipo==="salida"?l[i+1]:null;const ms=s?new Date(s.created_at)-new Date(f.created_at):0;if(s)tot+=ms;else inc++;
+          det.push([n,k,fHora(f.created_at),s?fHora(s.created_at):"—",s?fDur(ms):"incompleto",[f.lugar,s&&s.lugar].filter(Boolean).join(" / ")]);i+=s?2:1;}
+        else{inc++;det.push([n,k,"—",fHora(f.created_at),"incompleto",f.lugar||""]);i++;}
+      }
+    });
+    res.push([n,Object.keys(dias).length,fDur(tot)||"0h 00m",inc]);
+  });
+  return {res,det};
+}
+function infDatos(){
+  const d=window._inf;if(!d)return null;
+  const on=id=>{const c=$("#"+id);return c?c.checked:false;};
+  const nomE=s=>s.epi_id?(d.em[s.epi_id]||"EPI #"+s.epi_id):(s.nota||"Solicitud especial");
+  const out={titulo:d.titulo,mes:d.mes,sec:[]};
+  if(on("infFic")){const F=infFichajes(d.fic);
+    out.sec.push({t:"Fichajes · resumen por trabajador",h:["Trabajador","Días con fichaje","Horas trabajadas","Fichajes incompletos"],r:F.res});
+    out.sec.push({t:"Fichajes · detalle",h:["Trabajador","Fecha","Entrada","Salida","Horas","Lugar"],r:F.det});
+    out.sec.push({t:"Vacaciones aprobadas",h:["Trabajador","Desde","Hasta","Días"],r:d.vac.map(v=>[condMap[v.trabajador_id]||"#"+v.trabajador_id,fDia(v.fecha_inicio+"T12:00:00"),fDia(v.fecha_fin+"T12:00:00"),v.dias])});}
+  if(on("infVeh"))out.sec.push({t:"Vehículos",h:["Conductor","Vehículo","Matrícula","Cogido","Devuelto","Duración"],r:d.veh.map(r=>{const v=vehMap[r.vehiculo_id];return [condMap[r.conductor_id]||"#"+r.conductor_id,v?up(v.nombre):"#"+r.vehiculo_id,v?up(v.matricula):"",fmt(r.created_at),r.fecha_devolucion?fmt(r.fecha_devolucion):"Sin devolver",r.fecha_devolucion?fDur(new Date(r.fecha_devolucion)-new Date(r.created_at)):""];})});
+  if(on("infHerr"))out.sec.push({t:"Herramientas · movimientos",h:["Fecha","Herramienta","Movimiento","Trabajador","Obra","Nota"],r:d.mov.map(x=>[fmt(x.created_at),d.hm[x.herramienta_id]||x.herramienta_nombre||"#"+x.herramienta_id,movLabel(x.tipo),condMap[x.trabajador_id]||"—",x.obra||"",x.nota||""])});
+  if(on("infEpi"))out.sec.push({t:"EPIs y ropa",h:["Trabajador","Artículo","Talla","Uds","Estado","Solicitado","Entregado","Firmado"],r:d.epi.map(s=>[condMap[s.trabajador_id]||"#"+s.trabajador_id,nomE(s),s.talla||"",s.cantidad||1,s.estado,fDia(s.fecha_solicitud||s.created_at),fDia(s.fecha_entrega),fDia(s.fecha_firma)])});
+  if(on("infAlq")){const r=[];(d.alq||[]).forEach(h=>{if(!h.alquiler_inicio)return;const a0=new Date(h.alquiler_inicio+"T00:00:00");const fin=h.alquiler_devuelto_at?new Date(h.alquiler_devuelto_at):new Date();const desde=a0>d.ini?a0:d.ini;const ult=new Date(d.fin.getTime()-1);const hasta=fin<ult?fin:ult;const dias=Math.floor((new Date(hasta.toDateString())-new Date(desde.toDateString()))/86400000)+1;if(dias<=0)return;const pd=h.precio_dia!=null?Number(h.precio_dia):null;r.push([h.nombre+(h.codigo?" ("+h.codigo+")":""),h.proveedor||"",h.contrato_ref||"",fDia(h.alquiler_inicio+"T12:00:00"),h.alquiler_fin?fDia(h.alquiler_fin+"T12:00:00"):"",h.alquiler_devuelto_at?fDia(h.alquiler_devuelto_at):"En curso",h.obra_actual||"",dias,pd!=null?pd.toFixed(2)+" €":"",pd!=null?(pd*dias).toFixed(2)+" €":""]);});
+    out.sec.push({t:"Maquinaria alquilada",h:["Máquina","Proveedor","Contrato","Inicio","Fin previsto","Devuelta","Obra actual","Días en el mes","€/día","Coste del mes"],r});}
+  return out;
+}
+function infHTML(o){
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #e2680f;padding-bottom:6px"><div><div style="font-size:22px;font-weight:900">AZERO</div><div style="font-size:11px;letter-spacing:1px;color:#6b6862">CONTROL INTERNO</div></div><div style="text-align:right"><div style="font-size:16px;font-weight:800">Informe mensual · ${esc(o.titulo)}</div><div style="font-size:11px;color:#6b6862">Generado el ${fmt(new Date().toISOString())}</div></div></div>`+
+  o.sec.map(s=>`<h3>${esc(s.t)} (${s.r.length})</h3>`+(s.r.length?`<table><thead><tr>${s.h.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${s.r.map(r=>`<tr>${r.map(c=>`<td>${esc(String(c??""))}</td>`).join("")}</tr>`).join("")}</tbody></table>`:'<p class="hint">Sin registros este mes.</p>')).join("");
+}
+function pintarInf(){const o=infDatos();if(!o)return;const el=$("#infPrev");if(el)el.innerHTML=infHTML(o);}
+window.pintarInf=pintarInf;
+function imprimirInf(){
+  const o=infDatos();if(!o)return;
+  let pa=$("#printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa);}
+  pa.innerHTML='<div class="rep" style="padding:10px">'+infHTML(o)+'</div>';
+  document.body.classList.add("printing");const t=document.title;document.title="AZERO-informe-"+o.mes;
+  const fin=()=>{document.body.classList.remove("printing");document.title=t;window.removeEventListener("afterprint",fin);};
+  window.addEventListener("afterprint",fin);setTimeout(()=>{try{window.print();}catch(e){fin();}},100);
+}
+window.imprimirInf=imprimirInf;
+function cargarXLSX(){return new Promise((ok,ko)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=()=>ok();s.onerror=()=>ko(new Error("No se pudo cargar el generador de Excel"));document.head.appendChild(s);});}
+async function excelInf(){
+  const o=infDatos();if(!o)return;const m=$("#infMsg");
+  try{if(m)m.textContent="Preparando Excel…";await cargarXLSX();
+    const wb=XLSX.utils.book_new();const usados={};
+    o.sec.forEach(s=>{let n=s.t.replace(/[\\\/\?\*\[\]:]/g,"").replace(" · "," - ").slice(0,31);while(usados[n])n=n.slice(0,29)+"_"+(usados[n]++);usados[n]=1;
+      const ws=XLSX.utils.aoa_to_sheet([[ "AZERO · Informe "+o.titulo+" · "+s.t],[],s.h,...s.r]);ws["!cols"]=s.h.map(()=>({wch:20}));XLSX.utils.book_append_sheet(wb,ws,n);});
+    XLSX.writeFile(wb,"AZERO-informe-"+o.mes+".xlsx");if(m)m.textContent="✅ Excel descargado.";
+  }catch(e){if(m)m.textContent="Error: "+e.message;}
+}
+window.excelInf=excelInf;
+
+/* GLOBOS DE NOTIFICACION (solicitudes pendientes) */
+let _bc={herr:0,epi:0,veh:0};
+function setBtnBadge(b,n){if(!b)return;let s=b.querySelector(".tbadge");if(n>0){if(!s){s=document.createElement("span");s.className="tbadge";b.appendChild(s);}s.textContent=n>99?"99+":String(n);}else if(s)s.remove();}
+function renderVehAviso(){
+  let el=$("#vehAviso");const list=worker?(window._myVeh||[]):[];
+  if(!list.length){if(el)el.remove();return;}
+  if(!el){el=document.createElement("div");el.id="vehAviso";el.className="vehaviso";const app=$("#app");app.parentNode.insertBefore(el,app);}
+  el.innerHTML=`<div class="vtxt">🚗 <b>Llevas ${list.map(v=>esc(up(v.nombre))+" ("+esc(up(v.matricula))+")").join(", ")}</b>${list[0].desde?"<br>Desde "+fmt(list[0].desde):""}<br>Recuerda devolverlo al terminar.</div>${list.map(v=>`<button onclick="devolverAviso(${v.id},this)">Devolver${list.length>1?" "+esc(up(v.matricula)):""}</button>`).join("")}`;
+}
+function irDevolver(){window._vehGoUso=true;pGo("veh");}
+async function devolverAviso(vid,btn){const ok=await devolver(vid,btn);const el=$("#vehAviso");if(ok&&el){el.innerHTML='<div class="vtxt">✅ <b>Vehículo devuelto.</b> Gracias.</div>';setTimeout(()=>{window._myVeh=[];renderVehAviso();refreshBadges();},2200);}}
+window.devolverAviso=devolverAviso;
+window.irDevolver=irDevolver;
+function applyBadges(){
+  setBtnBadge(document.querySelector('#tabs button[data-t="veh"]'),_bc.veh||0);renderVehAviso();
+  setBtnBadge(document.querySelector('#tabs button[data-t="herr"]'),_bc.herr+(_bc.alq||0));setBtnBadge($("#ial"),_bc.alq||0);
+  setBtnBadge(document.querySelector('#tabs button[data-t="epi"]'),_bc.epi);
+  setBtnBadge($("#hsol"),_bc.herr);setBtnBadge($("#is"),_bc.herr);
+  setBtnBadge($("#eas"),worker?0:_bc.epi);setBtnBadge($("#em"),worker?_bc.epi:0);
+}
+async function refreshBadges(){
+  if(!document.querySelector("#tabs button"))return;
+  try{
+    const cnt=async q=>{const r=await q;return r.error?0:(r.count||0);};
+    const H=()=>db.from("herramienta_solicitudes").select("id",{count:"exact",head:true}).eq("estado","pendiente");
+    if(!worker){
+      const [h,e]=await Promise.all([cnt(H()),cnt(db.from("epi_solicitudes").select("id",{count:"exact",head:true}).eq("estado","solicitado"))]);
+      const d2=new Date();d2.setDate(d2.getDate()+2);const lim2=d2.getFullYear()+"-"+String(d2.getMonth()+1).padStart(2,"0")+"-"+String(d2.getDate()).padStart(2,"0");
+      const a=await cnt(db.from("herramientas").select("id",{count:"exact",head:true}).eq("alquilada",true).neq("estado","devuelto_prov").lte("alquiler_fin",lim2));
+      _bc={herr:h,epi:e,veh:0,alq:a};
+    }else{
+      const h=worker.rol_herr==="valida"?await cnt(H()):worker.rol_herr==="prepara"?await cnt(db.from("herramienta_solicitudes").select("id",{count:"exact",head:true}).eq("estado","validada")):0;
+      const e=await cnt(db.from("epi_solicitudes").select("id",{count:"exact",head:true}).eq("trabajador_id",worker.id).eq("estado","entregado"));
+      const vr=await db.from("vehiculos").select("id,nombre,matricula").eq("en_uso",true).eq("conductor_actual_id",worker.id);
+      const mv=vr.error?[]:vr.data;
+      if(mv.length){const rg=await db.from("registros").select("vehiculo_id,created_at").eq("conductor_id",worker.id).is("fecha_devolucion",null).order("created_at",{ascending:false}).limit(5);if(!rg.error&&rg.data.length)mv.forEach(v=>{const r=rg.data.find(x=>x.vehiculo_id===v.id);if(r)v.desde=r.created_at;});}
+      window._myVeh=mv;
+      _bc={herr:h,epi:e,veh:mv.length};
+    }
+    applyBadges();
+    const tot=_bc.herr+_bc.epi+(_bc.veh||0);
+    if("setAppBadge" in navigator){(tot?navigator.setAppBadge(tot):navigator.clearAppBadge()).catch(()=>{});}
+  }catch(e){}
+}
+window.refreshBadges=refreshBadges;
+setInterval(()=>{if(document.visibilityState==="visible")refreshBadges();},60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshBadges();});
+
+boot().catch(e=>renderCenter("Error",e.message,true));
+</script>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search).get('estilo');var ua=navigator.userAgent||'';
+  var ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  var pf=q==='ios'?'ios':q==='android'?'and':ios?'ios':/Android/i.test(ua)?'and':'and';
+  document.documentElement.classList.add('pf-'+pf);
+  var IC={fic:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+   veh:'<path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/><path d="M3 13h18"/>',
+   herr:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+   epi:'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M2 15h20v2H2z"/><path d="M12 7V4"/>',
+   inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/>'};
+  var NM={fic:'Fichaje',veh:'Vehículos',herr:'Herram.',epi:'EPIs',inf:'Informes'};
+  function deco(){var t=document.getElementById('tabs');if(!t)return;
+    t.querySelectorAll('button[data-t]').forEach(function(b){if(b.querySelector('.tic'))return;var k=b.dataset.t;if(!IC[k])return;
+      var bd=b.querySelector('.tbadge');b.textContent='';var i=document.createElement('span');i.className='tic';i.innerHTML='<svg viewBox="0 0 24 24">'+IC[k]+'</svg>';
+      var l=document.createElement('span');l.className='tl';l.textContent=NM[k];b.appendChild(i);b.appendChild(l);if(bd)b.appendChild(bd);});}
+  function start(){var t=document.getElementById('tabs');if(!t)return;deco();new MutationObserver(deco).observe(t,{childList:true});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+</body>
+</html>
