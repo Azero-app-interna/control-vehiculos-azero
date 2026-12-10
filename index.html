@@ -129,6 +129,35 @@ input.flash,select.flash{animation:flashreq .8s ease;border-color:var(--red)!imp
 .vehaviso .vtxt{flex:1}
 .vehaviso button{border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;padding:10px 12px;cursor:pointer;text-transform:uppercase;white-space:nowrap}
 @keyframes vapulse{0%,100%{box-shadow:0 0 0 0 rgba(226,104,15,.35)}50%{box-shadow:0 0 0 6px rgba(226,104,15,0)}}
+
+/* ===== Menú inferior estilo nativo (móvil) ===== */
+.tabs .tic{display:none}
+@media (max-width:760px){
+  main{padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;gap:0;padding:7px 4px calc(env(safe-area-inset-bottom) + 6px);border-bottom:0;border-top:1px solid var(--line);z-index:40}
+  .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;background:none;color:#8a8781;padding:2px 0;border-radius:0;text-transform:none;letter-spacing:0;font-size:10.5px;font-weight:600;min-width:0;-webkit-tap-highlight-color:transparent}
+  .tabs button.active{background:none;color:var(--accent);font-weight:700}
+  .tabs .tic{display:flex;align-items:center;justify-content:center}
+  .tabs .tic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tabs .tbadge{top:-4px;right:auto;left:calc(50% + 4px);min-width:18px;height:18px;line-height:18px;font-size:10px;padding:0 5px}
+  .appbar{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:10px}
+  /* iPhone: barra translúcida estilo Apple */
+  html.pf-ios .tabs{background:rgba(249,249,251,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  html.pf-ios .subtabs{background:#e9e9ee;border-radius:10px;padding:3px;gap:3px}
+  html.pf-ios .subtabs button{background:none;color:#3a3a3c;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border-radius:8px;padding:8px 4px}
+  html.pf-ios .subtabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+  /* Android: pastilla de color estilo Google */
+  html.pf-and .tabs{background:#f8ede5;border-top:0;padding-top:10px}
+  html.pf-and .tabs button{font-size:12px;font-weight:500;color:#52443c;gap:4px}
+  html.pf-and .tabs .tic{width:60px;height:32px;border-radius:16px;transition:background .2s}
+  html.pf-and .tabs .tic svg{width:24px;height:24px;stroke-width:2}
+  html.pf-and .tabs button.active{color:#2b160b;font-weight:700}
+  html.pf-and .tabs button.active .tic{background:#ffd9c2}
+  html.pf-and .tabs .tbadge{top:-2px;left:calc(50% + 8px)}
+  html.pf-and .subtabs{gap:6px}
+  html.pf-and .subtabs button{background:#fff;border:1px solid #c9b8ad;color:#52443c;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border-radius:9px;padding:9px 4px}
+  html.pf-and .subtabs button.active{background:#ffd9c2;border-color:#ffd9c2;color:#2b160b}
+}
 </style>
 </head>
 <body>
@@ -1329,6 +1358,26 @@ setInterval(()=>{if(document.visibilityState==="visible")refreshBadges();},60000
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshBadges();});
 
 boot().catch(e=>renderCenter("Error",e.message,true));
+</script>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search).get('estilo');var ua=navigator.userAgent||'';
+  var ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  var pf=q==='ios'?'ios':q==='android'?'and':ios?'ios':/Android/i.test(ua)?'and':'and';
+  document.documentElement.classList.add('pf-'+pf);
+  var IC={fic:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+   veh:'<path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/><path d="M3 13h18"/>',
+   herr:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+   epi:'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M2 15h20v2H2z"/><path d="M12 7V4"/>',
+   inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/>'};
+  var NM={fic:'Fichaje',veh:'Vehículos',herr:'Herram.',epi:'EPIs',inf:'Informes'};
+  function deco(){var t=document.getElementById('tabs');if(!t)return;
+    t.querySelectorAll('button[data-t]').forEach(function(b){if(b.querySelector('.tic'))return;var k=b.dataset.t;if(!IC[k])return;
+      var bd=b.querySelector('.tbadge');b.textContent='';var i=document.createElement('span');i.className='tic';i.innerHTML='<svg viewBox="0 0 24 24">'+IC[k]+'</svg>';
+      var l=document.createElement('span');l.className='tl';l.textContent=NM[k];b.appendChild(i);b.appendChild(l);if(bd)b.appendChild(bd);});}
+  function start(){var t=document.getElementById('tabs');if(!t)return;deco();new MutationObserver(deco).observe(t,{childList:true});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
 </script>
 </body>
 </html>
