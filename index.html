@@ -261,7 +261,7 @@ async function loadBase(){
   const [v,c,o,g]=await Promise.all([
     db.from("vehiculos").select("id,nombre,matricula,activo,en_uso,conductor_actual_id").eq("activo",true).order("nombre"),
     db.from("conductores").select("id,nombre").order("nombre"),
-    db.from("obras").select("id,codigo,nombre,lat,lng,radio_m").eq("activa",true).order("codigo"),
+    db.from("obras").select("id,codigo,nombre,lat,lng,radio_m,direccion,contacto,contacto_tel,contacto_email,maps_url").eq("activa",true).order("codigo"),
     db.from("geocercas").select("nombre,lat,lng,radio_m").eq("activa",true)
   ]);
   if(v.error)throw v.error; if(c.error)throw c.error;
@@ -277,10 +277,10 @@ async function loadBase(){
 /* PERSONAL */
 function startPersonal(){
   $("#who").innerHTML=`<b>${esc(worker.nombre)}</b><span>Tu acceso personal</span>`;
-  $("#tabs").innerHTML=`<button data-t="fic" onclick="pGo('fic')">Fichaje</button><button data-t="veh" onclick="pGo('veh')">Vehíc.</button>${worker.rol_herr?`<button data-t="herr" onclick="pGo('herr')">Herram.</button>`:""}<button data-t="epi" onclick="pGo('epi')">EPIs</button>`;
+  $("#tabs").innerHTML=`<button data-t="fic" onclick="pGo('fic')">Fichaje</button><button data-t="veh" onclick="pGo('veh')">Vehíc.</button>${worker.rol_herr?`<button data-t="herr" onclick="pGo('herr')">Herram.</button>`:""}<button data-t="epi" onclick="pGo('epi')">EPIs</button><button data-t="obr" onclick="oSel=null;pGo('obr')">Obras</button>`;
   pGo("fic");
 }
-function pGo(t){[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")pVeh();if(t==="fic")pFic();if(t==="herr"&&worker.rol_herr)pHerr();if(t==="epi")pEpi();refreshBadges();}
+function pGo(t){[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")pVeh();if(t==="fic")pFic();if(t==="herr"&&worker.rol_herr)pHerr();if(t==="epi")pEpi();if(t==="obr")pObr();refreshBadges();}
 window.pGo=pGo;
 
 let vSub="coger";
@@ -565,7 +565,7 @@ function renderHerr(){applyBadges();
     const fila=h=>{const mine=h.responsable_id===worker.id?" (tú)":"";return `<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div>${hMeta(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${mine}${q?" · "+esc(h.obra_actual||""):""}</div>${repairId===h.id?repairForm(h.id):moveId===h.id?moveForm(h.id):`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rowbtn grn" style="flex:1" onclick="devolverHerr(${h.id})">Devolver</button><button class="rowbtn blue" style="flex:1" onclick="setMove(${h.id})">Cambiar obra</button><button class="rowbtn" style="flex:1" onclick="setRepair(${h.id})">Avería</button></div>`}</div>`;};
     if(q){body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+list.map(fila).join("");}
     else if(!hObra){body.innerHTML=obraTiles(g);}
-    else{const l=g[hObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(hObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(hObra);}
+    else{const l=g[hObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(hObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+fichaBtn(hObra)+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(hObra);}
   }else{
     const list=herrList.filter(h=>h.estado==="reparacion").filter(match);
     body.innerHTML=list.length?(`<p class="count">${list.length} en reparación</p>`+list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div>${hMeta(h)}${h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:""}<div class="d">Reportada por: ${esc(condMap[h.responsable_id]||"—")}</div></div>`).join("")):'<p class="empty">No hay herramientas en reparación.</p>';
@@ -607,6 +607,7 @@ async function decodificarImg(file){
 async function reducirImg(file,max,q){const im=await decodificarImg(file);let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);if(im.close)try{im.close();}catch(e){}return await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error("no se pudo procesar la imagen")),"image/jpeg",q));}
 async function subirFoto(i){
   const f=i.files&&i.files[0];const ctx=window.__fotoCtx||{};const id=+ctx.id,tabla=ctx.tabla||"herramientas";if(!f||!id)return;
+  if(tabla==="obra_com")return obraFotoSel(f);
   const okSel=tabla==="epis"?"#eOk":"#hOk",errSel=tabla==="epis"?"#eErr":"#hErr";
   const ok=$(okSel);if(ok){ok.textContent="📷 Subiendo foto…";ok.style.display="block";}
   try{
@@ -868,12 +869,12 @@ window.pedirEpi=pedirEpi;
 async function renderAdmin(){
   const lim=adminRol==="herr";
   $("#who").innerHTML=`<b>Administrador${lim?' · Herram. y EPIs':''}</b><button class="linkbtn" onclick="adminLogout()">Cerrar sesión</button>`;
-  $("#tabs").innerHTML=(lim?'':`<button data-t="veh" onclick="aGo('veh')">Vehíc.</button><button data-t="fic" onclick="aGo('fic')">Fichaje</button>`)+`<button data-t="herr" onclick="aGo('herr')">Herram.</button><button data-t="epi" onclick="aGo('epi')">EPIs</button><button data-t="inf" onclick="aGo('inf')">Informes</button>`;
+  $("#tabs").innerHTML=(lim?'':`<button data-t="veh" onclick="aGo('veh')">Vehíc.</button><button data-t="fic" onclick="aGo('fic')">Fichaje</button>`)+`<button data-t="herr" onclick="aGo('herr')">Herram.</button><button data-t="epi" onclick="aGo('epi')">EPIs</button><button data-t="inf" onclick="aGo('inf')">Informes</button><button data-t="obr" onclick="oSel=null;aGo('obr')">Obras</button>`;
   $("#app").innerHTML='<div class="card"><p class="empty">Cargando…</p></div>';
   try{await loadBase();}catch(e){}
   aGo(lim?"herr":"veh");
 }
-function aGo(t){if(adminRol==="herr"&&(t==="veh"||t==="fic"))t="herr";[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")aVeh();if(t==="fic")aFic();if(t==="herr")aHerr();if(t==="epi")aEpi();if(t==="inf")aInf();refreshBadges();}
+function aGo(t){if(adminRol==="herr"&&(t==="veh"||t==="fic"))t="herr";[...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==="veh")aVeh();if(t==="fic")aFic();if(t==="herr")aHerr();if(t==="epi")aEpi();if(t==="inf")aInf();if(t==="obr")pObr();refreshBadges();}
 window.aGo=aGo;
 async function aVeh(){
   $("#app").innerHTML=`<div class="card"><h2>Vehículos</h2><p class="hint">Puedes asignar un vehículo a una persona (si le falla el móvil o se olvidó de cogerlo) y quitárselo después. Queda en el historial.</p><div id="avuso">${vehAdmLista()}</div><div id="vOk" class="ok"></div><div id="vErr" class="error"></div></div><div class="card"><h2>Historial de vehículos</h2><button class="rowbtn" style="width:100%" onclick="togHist('avwrap',this,'📋 Ver historial de vehículos')">📋 Ver historial de vehículos</button><div id="avwrap" style="display:none;margin-top:10px">${archBox('veh')}<p class="hint">Quién ha cogido y devuelto cada vehículo.</p><input id="afil" placeholder="Buscar conductor, vehículo o matrícula" oninput="rVeh()"><div id="avbody"><p class="empty">Cargando…</p></div></div></div>`;
@@ -1008,7 +1009,7 @@ function rInv(){applyBadges();
     const fila=h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}<div class="d">Con: ${esc(condMap[h.responsable_id]||"—")}${q?" · "+esc(h.obra_actual||""):""}</div>${admAcciones(h)}</div>`;
     if(q){body.innerHTML=`<p class="count">${list.length} resultado${list.length!==1?"s":""}</p>`+list.map(fila).join("");}
     else if(!aObra){body.innerHTML=obraTiles(g);}
-    else{const l=g[aObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(aObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(aObra);}
+    else{const l=g[aObra]||[];body.innerHTML=backBar("Volver a obras","backToObras()")+`<div class="crumb">${esc(up(aObra))} · ${l.length} herramienta${l.length!==1?"s":""}</div>`+fichaBtn(aObra)+(l.length?ordenHerr(l).map(fila).join(""):'<p class="empty">Ninguna herramienta en esta obra.</p>')+matSeccion(aObra);}
   }else if(aHSub==="reparacion"){
     list=list.filter(h=>h.estado==="reparacion");
     body.innerHTML=`<p class="count">${list.length} en reparación</p>`+(list.length?list.map(h=>`<div class="row"><div class="t">${esc(up(h.nombre))} ${estBadge(h.estado)}</div><div class="m">${esc(h.codigo||"")}${h.marca?" · "+esc(h.marca):""}</div>${herrInfo(h)}${h.nota_reparacion?`<div class="d">⚠️ ${esc(h.nota_reparacion)}</div>`:""}<div class="d">Reportada por: ${esc(condMap[h.responsable_id]||"—")}</div><div style="display:flex;gap:8px"><button class="rowbtn grn" style="flex:1" onclick="admReparada(${h.id})">Marcar reparada</button><button class="rowbtn" style="flex:1" onclick="admBaja(${h.id})">Dar de baja</button></div></div>`).join(""):'<p class="empty">Nada en reparación.</p>');
@@ -1357,6 +1358,125 @@ window.refreshBadges=refreshBadges;
 setInterval(()=>{if(document.visibilityState==="visible")refreshBadges();},60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshBadges();});
 
+/* FICHA DE OBRA: ubicación, cómo llegar, contacto, equipo agendado, fichados hoy, comentarios y fotos */
+let oSel=null,oFil="",oFotoBlob=null,oAgOpen=false;
+function puedeAgendar(){return !worker||worker.rol_herr==="valida";}
+function obraLbl(o){return o.codigo+" · "+o.nombre;}
+function obraPorTexto(t){const c=String(t||"").split(" · ")[0].trim().toUpperCase();return obras.find(o=>String(o.codigo).toUpperCase()===c);}
+function fichaBtn(t){const o=obraPorTexto(t);return o?`<button class="rowbtn blue" style="width:100%;margin:0 0 10px" onclick="abrirFichaObra(${o.id})">📍 Ficha de la obra: ubicación, equipo y comentarios</button>`:"";}
+function abrirFichaObra(id){oSel=id;oAgOpen=false;if(worker)pGo("obr");else aGo("obr");}
+window.abrirFichaObra=abrirFichaObra;
+function verObra(id){oSel=id;oAgOpen=false;rObr();window.scrollTo(0,0);}
+window.verObra=verObra;
+function cerrarFicha(){oSel=null;oAgOpen=false;rObr();window.scrollTo(0,0);}
+window.cerrarFicha=cerrarFicha;
+function urlOk(u){return /^https?:\/\//i.test(String(u||""));}
+function mapsQ(o){if(urlOk(o.maps_url)){try{const u=new URL(o.maps_url);const q=u.searchParams.get("query")||u.searchParams.get("q")||u.searchParams.get("destination");if(q)return q;}catch(e){}}return o.direccion&&!urlOk(o.direccion)?o.direccion:"";}
+function mapsDir(o){const d=mapsQ(o)||(o.lat!=null&&o.lng!=null?o.lat+","+o.lng:o.nombre);return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d)+"&travelmode=driving";}
+function mapsVer(o){if(urlOk(o.maps_url))return o.maps_url;const q=mapsQ(o);if(q)return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);if(o.lat!=null&&o.lng!=null)return "https://www.google.com/maps/search/?api=1&query="+o.lat+"%2C"+o.lng;return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(o.nombre);}
+async function cargarObraDatos(){
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const [p,f]=await Promise.all([
+    db.from("obra_personal").select("*").eq("activo",true),
+    db.from("fichajes").select("trabajador_id,tipo,lugar,created_at").gte("created_at",hoy.toISOString()).order("created_at")
+  ]);
+  const h=hoyISO();
+  window._oPer=p.error?[]:p.data.filter(x=>!x.hasta||x.hasta>=h);
+  window._oFic=f.error?[]:f.data;
+}
+function fichadosEn(o){
+  const lbl=obraLbl(o),pre=o.codigo+" · ",aqui=x=>x&&x.lugar&&(x.lugar===lbl||x.lugar.startsWith(pre));
+  const fic=window._oFic||[],ult={},r={};
+  fic.forEach(x=>{ult[x.trabajador_id]=x;if(aqui(x)){const e=r[x.trabajador_id]=r[x.trabajador_id]||{id:x.trabajador_id,ent:null,sal:null};if(x.tipo==="entrada"&&!e.ent)e.ent=x.created_at;if(x.tipo==="salida")e.sal=x.created_at;}});
+  return Object.values(r).map(e=>{const u=ult[e.id];e.dentro=!!(u&&u.tipo==="entrada"&&aqui(u));return e;}).sort((a,b)=>(b.dentro-a.dentro)||(condMap[a.id]||"").localeCompare(condMap[b.id]||""));
+}
+async function pObr(){
+  $("#app").innerHTML=`<div class="card"><h2>Obras</h2><div id="obody"><p class="empty">Cargando…</p></div><div id="oOk" class="ok"></div><div id="oErr" class="error"></div></div>`;
+  try{await loadBase();await cargarObraDatos();}catch(e){return msg("#oErr","No se han podido cargar las obras: "+(e.message||e),true);}
+  rObr();
+}
+window.pObr=pObr;
+function rObr(){
+  const b=$("#obody");if(!b)return;
+  if(oSel){const o=obras.find(x=>x.id===oSel);if(o)return rFicha(o);oSel=null;}
+  b.innerHTML=`<input id="ofil" placeholder="Buscar obra, código o dirección…" value="${esc(oFil)}" oninput="oFil=this.value;rObrList()"><div id="olist"></div>`;
+  rObrList();
+}
+window.rObr=rObr;
+function rObrList(){
+  const el=$("#olist");if(!el)return;
+  const q=oFil.trim().toLowerCase(),per=window._oPer||[];
+  const nAg=id=>per.filter(x=>x.obra_id===id).length;
+  const tile=o=>{const n=nAg(o.id),a=fichadosEn(o).filter(x=>x.dentro).length;return `<button class="tile" onclick="verObra(${o.id})"><div class="tn">${esc(up(o.codigo))}</div><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.2">${esc(o.nombre)}</div><div class="tc">${n?n+" agendado"+(n!==1?"s":""):""}${n&&a?" · ":""}${a?a+" en obra":""}${!n&&!a?(o.direccion||o.lat!=null?"📍 Ubicación":"&nbsp;"):""}</div></button>`;};
+  const l=obras.filter(o=>!q||(obraLbl(o)+" "+(o.direccion||"")+" "+(o.contacto||"")).toLowerCase().includes(q));
+  const mias=worker?l.filter(o=>per.some(x=>x.obra_id===o.id&&x.trabajador_id===worker.id)):[];
+  let h="";
+  if(mias.length)h+=`<p class="count">Tus obras (${mias.length})</p><div class="tilegrid">${mias.map(tile).join("")}</div>`;
+  h+=`<p class="count">${mias.length?"Todas las obras":"Obras activas"} (${l.length})</p>`+(l.length?`<div class="tilegrid">${l.map(tile).join("")}</div>`:'<p class="empty">No hay obras que coincidan.</p>');
+  el.innerHTML=h;
+}
+window.rObrList=rObrList;
+const oBtnA='class="rowbtn" style="flex:1;margin-top:0;text-align:center;text-decoration:none;display:block"';
+function rFicha(o){
+  const b=$("#obody"),tel=o.contacto_tel,em=o.contacto_email;
+  let h=backBar("Volver a obras","cerrarFicha()")+`<div class="crumb">${esc(up(o.codigo))}</div><div style="font-size:20px;font-weight:900;margin:-4px 2px 6px;line-height:1.2">${esc(o.nombre)}</div>`;
+  h+=`<p class="count">📍 Ubicación</p>`+((o.direccion||o.lat!=null)?`<div class="row"><div class="t" style="font-weight:700">${esc(o.direccion&&!urlOk(o.direccion)?o.direccion:(mapsQ(o)||("Coordenadas "+o.lat+", "+o.lng)))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a ${oBtnA.replace('rowbtn"','rowbtn blue"')} href="${esc(mapsDir(o))}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a ${oBtnA} href="${esc(mapsVer(o))}" target="_blank" rel="noopener">🗺 Ver en el mapa</a></div></div>`:`<p class="empty">Sin dirección todavía. Se añade en Todoist con un comentario en la obra: «Dirección: …» (se actualiza cada día a las 16:00).</p>`);
+  if(o.contacto||tel||em)h+=`<p class="count">👷 Contacto en obra</p><div class="row"><div class="t">${esc(o.contacto||"—")}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${tel?`<a ${oBtnA.replace('rowbtn"','rowbtn grn"')} href="tel:${esc(tel)}">📞 Llamar ${esc(tel)}</a>`:""}${em?`<a ${oBtnA.replace('display:block','display:block;text-transform:none;overflow-wrap:anywhere')} href="mailto:${esc(em)}">✉ ${esc(em)}</a>`:""}</div></div>`;
+  const per=(window._oPer||[]).filter(x=>x.obra_id===o.id).sort((a,c)=>(condMap[a.trabajador_id]||"").localeCompare(condMap[c.trabajador_id]||""));
+  h+=`<p class="count">👥 Equipo agendado (${per.length})</p>`+(per.length?per.map(x=>`<div class="row"><div class="flex"><div><div class="t">${esc(condMap[x.trabajador_id]||"—")}${worker&&x.trabajador_id===worker.id?' <span class="badge b-ok">Tú</span>':''}</div><div class="d">Desde ${fmtD(x.desde)}${x.hasta?" hasta "+fmtD(x.hasta):""}${x.nota?" · "+esc(x.nota):""}</div></div>${puedeAgendar()?`<button class="rowbtn" style="margin-top:0" onclick="quitarAgenda(${x.id})">Quitar</button>`:""}</div></div>`).join(""):'<p class="empty">Nadie agendado en esta obra.</p>');
+  if(puedeAgendar())h+=oAgOpen?`<div class="row" style="background:#faf6f2;border-radius:8px;padding:10px"><select id="oPer" style="font-size:14px;padding:10px"><option value="">— Elige operario —</option>${personaOpts()}</select><div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1;min-width:0"><div class="d">Desde</div><input id="oDes" type="date" value="${hoyISO()}" style="font-size:14px;padding:9px"></div><div style="flex:1;min-width:0"><div class="d">Hasta (opcional)</div><input id="oHas" type="date" style="font-size:14px;padding:9px"></div></div><input id="oNota" placeholder="Nota (opcional, ej. turno de noche)" style="margin-top:6px;font-size:14px;padding:10px"><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1" onclick="togAg()">Cancelar</button><button class="rowbtn blue" style="flex:1" onclick="agendar(${o.id},this)">Agendar</button></div></div>`:`<button class="rowbtn blue" style="width:100%" onclick="togAg()">＋ Agendar operario en esta obra</button>`;
+  const fh=fichadosEn(o);
+  h+=`<p class="count">🕒 Han fichado hoy aquí (${fh.length})</p>`+(o.lat==null?'<p class="hint">Esta obra aún no tiene ubicación exacta. Cuando la tenga, aquí saldrá quién ha fichado en ella.</p>':fh.length?fh.map(e=>`<div class="row"><div class="t">${esc(condMap[e.id]||"—")} ${e.dentro?'<span class="badge b-in">En obra</span>':'<span class="badge b-out">Ha salido</span>'}</div><div class="d">${e.ent?"Entrada "+fHora(e.ent):""}${e.sal?(e.ent?" · ":"")+"Salida "+fHora(e.sal):""}</div></div>`).join(""):'<p class="empty">Nadie ha fichado hoy en esta obra.</p>');
+  h+=`<p class="count">💬 Comentarios y fotos</p><div class="row" style="background:#faf6f2;border-radius:8px;padding:10px;border-bottom:0"><textarea id="oTxt" rows="3" placeholder="Escribe un comentario de la obra…" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d9d5cf;border-radius:8px;font-size:16px;font-family:inherit;resize:vertical"></textarea><div id="oFotoPrev"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="rowbtn" style="flex:1;margin-top:0" onclick="pedirFoto(1,'obra_com')">📷 Añadir foto</button><button class="rowbtn blue" style="flex:1;margin-top:0" onclick="publicarCom(${o.id},this)">Publicar</button></div></div><div id="oComs"><p class="empty">Cargando comentarios…</p></div>`;
+  b.innerHTML=h;oFotoBlob=null;cargarComs(o.id);
+}
+function togAg(){oAgOpen=!oAgOpen;rObr();}
+window.togAg=togAg;
+async function agendar(oid,btn){
+  const p=+($("#oPer")?.value||0);if(!p){flashInput("oPer");return msg("#oErr","Elige el operario.",true);}
+  const d=$("#oDes").value||hoyISO(),ha=$("#oHas").value||null;
+  if(ha&&ha<d)return msg("#oErr","La fecha «hasta» es anterior a «desde».",true);
+  if((window._oPer||[]).some(x=>x.obra_id===oid&&x.trabajador_id===p))return msg("#oErr",(condMap[p]||"Ese operario")+" ya está agendado en esta obra.",true);
+  btn.disabled=true;
+  const r=await db.from("obra_personal").insert({obra_id:oid,trabajador_id:p,desde:d,hasta:ha,nota:($("#oNota").value||"").trim()||null,creado_por:worker?worker.nombre:"Admin"});
+  btn.disabled=false;if(r.error)return msg("#oErr",r.error.message,true);
+  oAgOpen=false;await cargarObraDatos();rObr();msg("#oOk","✅ "+(condMap[p]||"Operario")+" agendado en la obra.");
+}
+window.agendar=agendar;
+async function quitarAgenda(id){
+  const r=await db.from("obra_personal").update({activo:false,quitado_por:worker?worker.nombre:"Admin",quitado_at:new Date().toISOString()}).eq("id",id);
+  if(r.error)return msg("#oErr",r.error.message,true);await cargarObraDatos();rObr();msg("#oOk","Quitado de la obra.");
+}
+window.quitarAgenda=quitarAgenda;
+async function cargarComs(oid){
+  const r=await db.from("obra_comentarios").select("*").eq("obra_id",oid).eq("borrado",false).order("created_at",{ascending:false}).limit(100);
+  const el=$("#oComs");if(!el)return;
+  if(r.error){el.innerHTML='<p class="empty">No se pudieron cargar los comentarios.</p>';return;}
+  el.innerHTML=r.data.length?r.data.map(c=>{const mio=!worker||c.autor_id===worker.id;return `<div class="row"><div class="flex"><div class="t" style="font-size:14px">${esc(c.autor||"—")}</div><div class="d" style="margin:0;white-space:nowrap">${fmt(c.created_at)}</div></div>${c.texto?`<div style="white-space:pre-wrap;font-size:15px;margin-top:4px;overflow-wrap:anywhere">${esc(c.texto)}</div>`:""}${c.foto_url?`<img src="${esc(c.foto_url)}" alt="foto" loading="lazy" onclick="verFoto(this.src)" style="display:block;width:100%;max-height:280px;object-fit:cover;border-radius:8px;margin-top:8px;cursor:zoom-in;background:#f0eeeb">`:""}${mio?`<button class="linkbtn" style="margin-top:6px" onclick="borrarCom(${c.id},${oid})">Borrar</button>`:""}</div>`;}).join(""):'<p class="empty">Todavía no hay comentarios.</p>';
+}
+async function publicarCom(oid,btn){
+  const t=($("#oTxt").value||"").trim();
+  if(!t&&!oFotoBlob)return msg("#oErr","Escribe algo o añade una foto.",true);
+  btn.disabled=true;const ok=$("#oOk");if(ok&&oFotoBlob){ok.textContent="📷 Subiendo foto…";ok.style.display="block";}
+  try{
+    let url=null;
+    if(oFotoBlob){const path="o"+oid+"-"+Date.now()+".jpg";const u=await db.storage.from("herramientas").upload(path,oFotoBlob,{contentType:"image/jpeg",upsert:false});if(u.error)throw u.error;url=db.storage.from("herramientas").getPublicUrl(path).data.publicUrl;}
+    const r=await db.from("obra_comentarios").insert({obra_id:oid,autor_id:worker?worker.id:null,autor:worker?worker.nombre:"Admin",texto:t||null,foto_url:url});if(r.error)throw r.error;
+    $("#oTxt").value="";quitarFotoObra();msg("#oOk","✅ Comentario publicado.");await cargarComs(oid);
+  }catch(e){msg("#oErr","No se pudo publicar: "+(e.message||e),true);}
+  btn.disabled=false;
+}
+window.publicarCom=publicarCom;
+async function borrarCom(id,oid){const r=await db.from("obra_comentarios").update({borrado:true}).eq("id",id);if(r.error)return msg("#oErr",r.error.message,true);await cargarComs(oid);}
+window.borrarCom=borrarCom;
+async function obraFotoSel(f){
+  const p=$("#oFotoPrev");
+  try{if(p)p.innerHTML='<p class="hint" style="margin:6px 0 0">Preparando foto…</p>';oFotoBlob=await reducirImg(f,1600,0.82);const u=URL.createObjectURL(oFotoBlob);if(p)p.innerHTML=`<div class="hinfo"><img class="hthumb" src="${u}" alt="foto"><div class="hinfo-r"><span class="d">Foto lista para publicar</span><button class="linkbtn" onclick="quitarFotoObra()">Quitar foto</button></div></div>`;}
+  catch(e){oFotoBlob=null;if(p)p.innerHTML="";msg("#oErr","No se pudo leer la foto: "+(e.message||e),true);}
+}
+function quitarFotoObra(){oFotoBlob=null;const p=$("#oFotoPrev");if(p)p.innerHTML="";}
+window.quitarFotoObra=quitarFotoObra;
+
 boot().catch(e=>renderCenter("Error",e.message,true));
 </script>
 <script>
@@ -1369,8 +1489,9 @@ boot().catch(e=>renderCenter("Error",e.message,true));
    veh:'<path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/><path d="M3 13h18"/>',
    herr:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
    epi:'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M2 15h20v2H2z"/><path d="M12 7V4"/>',
-   inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/>'};
-  var NM={fic:'Fichaje',veh:'Vehículos',herr:'Herram.',epi:'EPIs',inf:'Informes'};
+   inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/>',
+   obr:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/>'};
+  var NM={fic:'Fichaje',veh:'Vehículos',herr:'Herram.',epi:'EPIs',inf:'Informes',obr:'Obras'};
   function deco(){var t=document.getElementById('tabs');if(!t)return;
     t.querySelectorAll('button[data-t]').forEach(function(b){if(b.querySelector('.tic'))return;var k=b.dataset.t;if(!IC[k])return;
       var bd=b.querySelector('.tbadge');b.textContent='';var i=document.createElement('span');i.className='tic';i.innerHTML='<svg viewBox="0 0 24 24">'+IC[k]+'</svg>';
